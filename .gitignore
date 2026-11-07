@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env*
+!.env.example
+secrets/
+data/
+.sites-runtime/
+.DS_Store

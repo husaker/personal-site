@@ -1,0 +1,95 @@
+.poster-inner { position: relative; z-index: 1; max-width: var(--page-width); margin: 0 auto; padding: 0 var(--page-gutter); }
+/* Home: paper poster with green record sleeves. */
+.poster-page { position: relative; isolation: isolate; overflow: hidden; background: var(--paper); color: var(--ink); }
+
+.paper-grain { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; opacity: .075; mix-blend-mode: multiply; }
+.poster-page a:focus-visible { outline-color: #12150a; }
+.poster-intro { display: grid; grid-template-columns: 1.6fr 1fr; align-items: end; gap: 60px; padding: 0 0 39px; }
+.poster-name h1 { font-family: var(--font-display); font-size: clamp(70px, 12vw, 164px); line-height: .9; letter-spacing: -.055em; font-weight: 700; }
+.poster-bio { padding-bottom: 5px; max-width: 330px; }
+.poster-stamp { position: relative; display: inline-block; font-family: var(--font-stamp); font-size: 24px; line-height: .91; transform: rotate(7deg); letter-spacing: -.5px; margin: 0 0 28px 9px; }
+.poster-stamp>svg { position: absolute; width: 115px; height: 115px; inset: -24px auto auto -22px; z-index: -1; fill: none; color: #111; opacity: .13; }
+.poster-bio>p { font-size: 14px; line-height: 1.65; max-width: 310px; }
+.poster-divider { display: flex; justify-content: space-between; align-items: center; gap: 15px; border-top: 2px solid #14170c; border-bottom: 1px solid #14170c; padding: 11px 0; font: 9px var(--font-mono); font-weight: 600; letter-spacing: 1px; }
+.record-rack { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 110px; max-width: 840px; padding: 35px 0 0; margin: 0 auto; }
+.vinyl-link { display: block; min-width: 0; padding: 24px; background: var(--acid); border: var(--rule); }
+.vinyl-disc { container-type: inline-size; position: relative; aspect-ratio: 1; width: 100%; background: repeating-radial-gradient(circle at center, #0b0d09 0, #0b0d09 1.5px, #24271c 2px, #080a07 3px, #14180e 4px); border: 8px solid #11150b; border-radius: 50%; box-shadow: 7px 13px 0 #15200819; isolation: isolate; transition: transform .45s cubic-bezier(.2,.7,.3,1), box-shadow .3s; }
+.vinyl-disc:before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, #ffffff00 0deg, #ffffff11 25deg, #0000 65deg, #0000 155deg, #ffffff15 195deg, #0000 235deg); z-index: 1; pointer-events: none; }
+.vinyl-link.orange .vinyl-disc { transform: rotate(-9deg); }
+.vinyl-link.cream .vinyl-disc { transform: rotate(8deg); }
+.vinyl-link:hover .vinyl-disc, .vinyl-link:focus-visible .vinyl-disc { transform: rotate(0) translateY(-9px); box-shadow: 9px 23px 0 #15200819; }
+.groove-break { position: absolute; inset: 13%; border: 2px solid #080b06; border-radius: 50%; }
+.groove-break.two { inset: 23%; }
+.vinyl-label { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; z-index: 2; inset: 28%; border: 1px solid #111; border-radius: 50%; color: #14150d; background: #f16d40; text-align: center; }
+.cream .vinyl-label { background: #eae2c5; }
+.label-catalog { position: absolute; top: 16%; font: 6px var(--font-mono); font-weight: 700; letter-spacing: .8px; }
+.vinyl-label>strong { font-family: var(--font-display); font-size: 9cqi; letter-spacing: -1.3px; white-space: nowrap; line-height: 1; padding-bottom: 15px; }
+.spindle { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #11180c; border: 2px solid #697849; top: calc(50% + 6px); left: calc(50% - 4px); }
+.label-sub { position: absolute; bottom: 24%; font: 5px var(--font-mono); letter-spacing: .8px; }
+.label-arrow { position: absolute; bottom: 7%; }
+.label-arrow svg { width: 14px; height: 14px; }
+.vinyl-caption { display: flex; align-items: center; gap: 12px; margin: 25px 0 0; padding: 11px 0; border-top: 1px solid #1117; }
+.vinyl-caption>span:first-child { font: 8px var(--font-mono); white-space: nowrap; }
+.vinyl-caption>span:nth-child(2) { font-size: 15px; font-weight: 600; }
+.vinyl-caption svg { margin-left: auto; }
+.rack-ornament { position: absolute; top: 44%; left: calc(50% - 27px); width: 54px; height: 54px; }
+.rack-ornament svg { width: 100%; height: 100%; }
+.rack-ornament>span { position: absolute; inset: 0; display: grid; place-content: center; color: var(--paper); font: 10px/1.2 var(--font-mono); text-align: center; transform: rotate(-10deg); }
+@media(min-width:1600px) {
+  .poster-name h1 { font-size: 174px; } .record-rack { max-width: 850px; } 
+}
+@media(max-width:1100px) {
+ 
+ .poster-intro { gap: 35px; grid-template-columns: 1.5fr 1fr; }
+ .poster-name h1 { font-size: 12vw; }
+ .poster-bio>p { font-size: 13px; }
+ .poster-stamp { font-size: 21px; margin-bottom: 22px; }
+ .record-rack { max-width: 730px; gap: 90px; }
+}
+@media(max-width:760px) {
+ 
+ .poster-intro { gap: 26px; padding: 0 0 30px; grid-template-columns: 1.35fr 1fr; }
+ .poster-name h1 { font-size: 11.5vw; }
+ .poster-bio>p { font-size: 11px; line-height: 1.75; }
+ .poster-stamp { font-size: 18px; margin-bottom: 21px; }
+ .poster-stamp>svg { width: 90px; height: 90px; inset: -16px auto auto -19px; }
+ .poster-divider { font-size: 6px; padding: 10px 0; letter-spacing: .7px; }
+ .record-rack { gap: 65px; padding-top: 29px; }
+ .vinyl-link { padding: 18px; }
+ .vinyl-disc { border-width: 6px; }
+ .vinyl-label>strong { font-size: 9cqi; letter-spacing: -.7px; padding-bottom: 10px; }
+ .label-catalog { font-size: 4px; letter-spacing: .5px; }
+ .label-sub { font-size: 3.5px; letter-spacing: .5px; }
+ .label-arrow svg { width: 11px; height: 11px; }
+ .label-arrow { bottom: 4%; }
+ .spindle { width: 6px; height: 6px; left: calc(50% - 3px); border-width: 1px; top: calc(50% + 3px); }
+ .vinyl-caption { gap: 9px; margin-top: 20px; }
+ .vinyl-caption>span:first-child { font-size: 6px; }
+ .vinyl-caption>span:nth-child(2) { font-size: 12px; }
+ .rack-ornament { width: 38px; height: 38px; left: calc(50% - 19px); }
+ .rack-ornament>span { font-size: 7px; }
+}
+@media(max-width:500px) {
+ 
+ .poster-intro { grid-template-columns: 1fr; gap: 23px; padding-top: 0; }
+ .poster-name h1 { font-size: 22vw; letter-spacing: -.055em; }
+ .poster-bio { display: grid; grid-template-columns: 1fr 90px; column-gap: 18px; max-width: none; align-items: start; padding: 0; }
+ .poster-bio>p { font-size: 11px; grid-column: 1; grid-row: 1; }
+ .poster-stamp { grid-column: 2; grid-row: 1; font-size: 17px; justify-self: end; margin-right: 10px; margin-top: 12px; }
+ .poster-divider { font-size: 5px; letter-spacing: .4px; gap: 8px; }
+ .record-rack { gap: 27px; padding-top: 27px; }
+ .vinyl-link { padding: 12px; }
+ .vinyl-disc { border-width: 4px; box-shadow: 4px 8px 0 #15200819; }
+ .vinyl-label { inset: 22%; }
+ .vinyl-label>strong { font-size: 10cqi; padding-bottom: 8px; letter-spacing: -.7px; }
+ .label-catalog { font-size: 2.7px; letter-spacing: .3px; top: 15%; }
+ .label-sub { font-size: 2.7px; letter-spacing: .2px; bottom: 20%; }
+ .label-arrow { bottom: 1%; }
+ .label-arrow svg { width: 8px; height: 8px; }
+ .spindle { height: 4px; width: 4px; left: calc(50% - 2px); top: calc(50% + 2px); }
+ .vinyl-caption { gap: 5px; margin-top: 17px; padding-top: 10px; }
+ .vinyl-caption>span:first-child { font-size: 5px; }
+ .vinyl-caption>span:nth-child(2) { font-size: 10px; }
+ .vinyl-caption>svg { width: 13px; height: 13px; }
+ .rack-ornament { display: none; }
+}

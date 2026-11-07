@@ -1,0 +1,119 @@
+.discography-page, .about-page { width: 100%; max-width: var(--page-width); margin: 0 auto; padding: 22px var(--page-gutter) 64px; }
+.collection-intro { position: relative; }
+.collection-intro h1, .artist-copy h1 { font: 700 clamp(64px, 9vw, 126px)/.94 var(--font-display); letter-spacing: -.045em; margin-top: 25px; }
+.collection-intro h1 { margin-top: 0; font-size: clamp(52px, 7vw, 92px); }
+.collection-intro h1>span { color: var(--ink); }
+.release-section>.section-heading h2 { font: 400 14px/1.8 var(--font-body); letter-spacing: normal; word-spacing: normal; color: var(--muted); }
+.release-section { padding-top: 32px; }
+.release-section>.section-heading { margin-bottom: 42px; }
+.release-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.release-card { min-width: 0; display: block; }
+.release-artwork { position: relative; }
+.release-open { display: grid; place-items: center; position: absolute; right: 12px; bottom: 12px; width: 40px; height: 40px; border: 1px solid var(--ink); background: var(--orange); }
+.release-card:hover .release-open { background: var(--paper); }
+.release-card h3 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-top: 17px; }
+.release-meta { display: block; color: var(--muted); font: 11px/1.7 var(--font-mono); margin-top: 9px; }
+.release-card>p { font-size: 12px; line-height: 1.8; color: var(--muted); margin-top: 12px; }
+.release-cover { position: relative; aspect-ratio: 1; width: 100%; padding: 18px; overflow: hidden; isolation: isolate; color: var(--ink); background: var(--acid); border: 1px solid var(--ink); }
+.release-cover-title { position: relative; z-index: 2; margin-top: 8px; font: 700 clamp(30px, 3.6vw, 50px)/.95 var(--font-display); letter-spacing: -.05em; }
+.release-cover-title>span { display: block; }
+.release-cover-title>span:nth-child(3) { font-size: .55em; letter-spacing: .02em; margin-top: 10px; }
+.cover-vinyl { position: absolute; width: 72%; height: 72%; top: 48%; right: -11%; background: repeating-radial-gradient(circle, #10160a 0, #10160a 2px, #47522c 3px, #10160a 4px); border: 4px solid var(--ink); border-radius: 50%; }
+.cover-vinyl i { position: absolute; inset: 32%; background: var(--paper); border: 1px solid var(--ink); border-radius: 50%; }
+.cover-vinyl i:after { content: ''; position: absolute; top: calc(50% - 3px); left: calc(50% - 3px); width: 6px; height: 6px; background: var(--ink); border-radius: 50%; }
+.artist-hero { position: relative; min-height: 0; overflow: hidden; isolation: isolate; background: var(--acid); border: var(--rule); display: flex; align-items: end; padding: 32px 36px; }
+.artist-copy { position: relative; z-index: 2; max-width: 920px; }
+.artist-copy h1 { margin-top: 0; }
+.artist-role { font-size: 22px; margin-top: 23px; }
+.artist-copy>p { margin-top: 15px; font: 11px/1.8 var(--font-mono); }
+.cv-content { padding-top: 0; }
+.cv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 30px 0; }
+.cv-intro { max-width: 790px; color: var(--muted); font-size: 14px; line-height: 1.9; }
+.section-jumps { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 28px; border-bottom: var(--rule); padding-bottom: 20px; }
+.section-jumps>a { font: 11px var(--font-mono); }
+.section-jumps>a:hover { text-decoration: underline; }
+.experience-section { padding-top: 36px; scroll-margin-top: 25px; }
+.experience-album { margin-top: 35px; scroll-margin-top: 30px; }
+.experience-album+.experience-album { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--ink); }
+.experience-album-header { display: flex; align-items: end; gap: 24px; }
+.company-cover { position: relative; width: 116px; height: 116px; flex-shrink: 0; background: var(--orange); color: var(--ink); overflow: hidden; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--ink); }
+.company-cover>span { font-weight: 700; font-size: 30px; letter-spacing: -1.8px; z-index: 1; }
+.company-cover>small { font: 7px/1.5 var(--font-mono); z-index: 1; }
+.company-cover.deloitte { background: var(--ink); color: var(--paper); }
+.company-cover.deloitte>span { font-size: 24px; letter-spacing: -1.6px; }
+.company-cover.deloitte>span:after { content: ''; display: inline-block; width: 7px; height: 7px; background: var(--acid); border-radius: 50%; margin-left: 1px; }
+.experience-album-header h3 { font: 700 40px/1 var(--font-display); letter-spacing: -.045em; margin-top: 10px; }
+.experience-album-header p { font-size: 14px; margin-top: 10px; }
+.album-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font: 10px/1.7 var(--font-mono); margin-top: 12px; }
+.album-meta>i { width: 3px; height: 3px; background: var(--ink); border-radius: 50%; }
+.company-description { font-size: 12px; color: var(--muted); margin: 22px 0 25px; line-height: 1.8; }
+.cv-table-head, .cv-track { display: grid; grid-template-columns: 25px minmax(0, 1fr) 166px; gap: 16px; align-items: center; }
+.cv-table-head { color: var(--muted); font: 9px var(--font-mono); padding: 0 12px 12px; border-bottom: 1px solid var(--ink); }
+.cv-tracks { list-style: none; margin: 0; padding: 0; }
+.cv-track { width: 100%; padding: 20px 12px; border-bottom: 1px solid var(--line); align-items: start; }
+.track-number { font: 11px var(--font-mono); color: var(--muted); }
+.track-body { min-width: 0; }
+.track-body>strong { display: block; font-size: 14px; line-height: 1.5; font-weight: 700; }
+.track-description { display: block; margin-top: 7px; font-size: 13px; line-height: 1.8; color: var(--muted); }
+.track-impact { display: block; line-height: 1.6; }
+.track-impact>strong { font-size: 12px; font-weight: 700; }
+.track-impact>small { display: block; color: var(--muted); font-size: 10px; margin-top: 5px; line-height: 1.7; }
+.skills-section, .education-section, .certificates-section { margin-top: var(--section-space); padding-top: 28px; border-top: var(--rule); scroll-margin-top: 24px; }
+.skills-list>div { display: grid; grid-template-columns: 25px 185px 1fr; gap: 16px; padding: 18px 12px; border-bottom: 1px solid var(--line); }
+.skill-index { color: var(--muted); font: 11px var(--font-mono); }
+.skills-list h3 { font-size: 14px; }
+.skills-list p, .language-note { font-size: 12px; line-height: 1.8; color: var(--muted); }
+.language-note { margin-top: 20px; }
+.education-record { display: flex; align-items: center; gap: 24px; }
+.education-art { width: 116px; height: 116px; background: var(--orange); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; border: 1px solid var(--ink); }
+.education-art>span { font: 700 30px var(--font-display); }
+.education-art>i { font: 11px var(--font-mono); }
+.education-record h3 { font-size: 20px; margin-top: 10px; }
+.education-record p { font-size: 12px; line-height: 1.8; color: var(--muted); margin-top: 10px; }
+.education-gpa { display: block; font: 11px var(--font-mono); margin-top: 13px; }
+.certificate-row { display: grid; grid-template-columns: 25px 1fr 100px 18px; gap: 16px; padding: 18px 12px; align-items: center; border-bottom: 1px solid var(--line); }
+.certificate-row:hover { background: var(--acid); }
+.certificate-row strong { display: block; font-size: 14px; }
+.certificate-row>div>span { display: block; color: var(--muted); font-size: 11px; margin-top: 7px; }
+.certificate-row>span:nth-last-child(2) { font: 10px var(--font-mono); }
+@media(max-width:900px) {
+  .release-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .artist-copy h1 { font-size: 10vw; }
+  .cv-table-head, .cv-track { grid-template-columns: 22px minmax(0, 1fr) 130px; gap: 13px; }
+}
+@media(max-width:650px) {
+  .discography-page, .about-page { padding-top: 15px; }
+  .collection-intro h1 { font-size: clamp(46px, 10vw, 64px); }
+  .artist-hero { padding: 28px 24px; min-height: 0; }
+  .artist-copy h1 { font-size: clamp(50px, 10vw, 74px); max-width: 400px; }
+  .artist-role { font-size: 19px; }
+  .artist-copy>p { max-width: 250px; }
+  .experience-album-header { gap: 18px; align-items: start; }
+  .experience-album-header h3 { font-size: 32px; }
+  .experience-album-header p { font-size: 13px; }
+  .company-cover { width: 95px; height: 95px; }
+  .company-cover>span { font-size: 26px; }
+  .company-cover.deloitte>span { font-size: 20px; }
+  .cv-table-head, .cv-track { grid-template-columns: 20px minmax(0, 1fr); gap: 10px; }
+  .cv-table-head>span:nth-child(3) { display: none; }
+  .track-impact { grid-column: 2; grid-row: 2; }
+  .skills-list>div { grid-template-columns: 20px 1fr; padding: 17px 0; }
+  .skills-list p { grid-column: 2; }
+}
+@media(max-width:430px) {
+  .release-grid { grid-template-columns: 1fr; }
+  .release-cover { max-width: 320px; }
+  .release-cover-title { font-size: 46px; }
+  .section-jumps { gap: 17px; }
+  .company-cover { width: 78px; height: 90px; padding: 10px; }
+  .company-cover.deloitte>span { font-size: 17px; }
+  .experience-album-header h3 { font-size: 29px; }
+  .album-meta { font-size: 9px; }
+  .education-art { width: 80px; height: 90px; }
+  .education-record { gap: 16px; align-items: start; }
+  .education-record h3 { font-size: 17px; }
+  .education-record .eyebrow { font-size: 8px; }
+  .certificate-row { grid-template-columns: 18px 1fr 52px 14px; gap: 8px; padding: 18px 0; }
+  .certificate-row strong { font-size: 12px; }
+  .certificate-row>span:nth-last-child(2) { font-size: 9px; }
+}
