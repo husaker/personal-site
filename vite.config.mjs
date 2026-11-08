@@ -8,5 +8,5 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
   plugins: [react(), localDashboard(resolve(root, 'data/dashboard.json'))],
-  server: { fs: { allow: [root], deny: ['.env', '.env.*', '**/.dev.vars*', '**/secrets/**', '**/data/**', '**/.git/**', '**/*.{crt,pem,key}'] } },
+  server: { watch: { ignored: ['**/data/**', '**/secrets/**'] }, fs: { allow: [root], deny: ['.env', '.env.*', '**/.dev.vars*', '**/secrets/**', '**/data/**', '**/.git/**', '**/*.{crt,pem,key}'] } },
 });

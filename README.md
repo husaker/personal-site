@@ -1,6 +1,6 @@
 # Daniil Dovbii — Personal Records
 
-Local portfolio with a record-store visual style and On Repeat Dashboard for personal Spotify listening history. English UI; shared design tokens, header and footer across all pages. No hosting, automatic sync or analytics is configured.
+Local portfolio with a record-store visual style and On Repeat Dashboard for personal Spotify listening history. English UI; shared design tokens, header and footer across all pages. No hosting or analytics is configured.
 
 ## Run
 
@@ -34,9 +34,9 @@ Earlier drafts, the separate visual explorer and demo cover assets have been ret
 
 ## Listening data
 
-The dashboard reads ignored `data/dashboard.json`. Missing or malformed data shows an error; it is never replaced by demo listening history. Changes to that snapshot appear after reloading the dashboard.
+Opening or reloading `/spotify_dashboard` reads the configured Google Sheet and atomically updates ignored `data/dashboard.json` before showing the result. Concurrent page loads share one import. There are no startup imports, timers, focus listeners or background polling. If Google is unavailable, the last valid snapshot is shown with a cached indicator; without a saved copy, the page offers a retry. Demo listening history is never substituted.
 
-To refresh manually from the authorized Google workbook:
+The same importer is also available manually:
 
 ```sh
 npm run data:refresh
