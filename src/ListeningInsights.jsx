@@ -252,8 +252,12 @@ function TrackLengths({ tracks, decades }) {
   const at = year => (year - min) / (end - min);
   const medianAt = decade => at(Math.min(end, decade + 5));
   const marks = Array.from({ length: end - min + 1 }, (_, i) => ({ at: at(min + i), text: min + i }));
-  const longest = Math.max(...tracks.map(track => track.minutes));
-  const maximum = Math.ceil((longest + .5) / 2) * 2;
+  let longest = tracks[0], shortest = tracks[0];
+  for (const track of tracks) {
+    if (track.minutes > longest.minutes) longest = track;
+    if (track.minutes < shortest.minutes) shortest = track;
+  }
+  const maximum = Math.ceil((longest.minutes + .5) / 2) * 2;
   const hide = () => setTooltip(null);
   function tooltipHandlers(item) {
     const show = event => setTooltip({ ...item, anchor: event.currentTarget });
@@ -272,10 +276,14 @@ function TrackLengths({ tracks, decades }) {
   }
   return <div className="ls-length-chart">
     <div className="ls-subheading"><h3>Track length by release year</h3><span>Min : sec</span></div>
+    <p className="ls-chart-note">
+      <strong>Longest:</strong> {longest.name}, {longest.artist}, {clock(longest.minutes)}.{' '}
+      <strong>Shortest:</strong> {shortest.name}, {shortest.artist}, {clock(shortest.minutes)}.
+    </p>
     <Plot label="Track duration by album release year, with decade medians" max={maximum} format={clock} marks={marks}>
       {({ x, y, width }) => <g>
         {tracks.map(track => <circle className="ls-release-dot" key={track.id} cx={x(at(track.year))} cy={y(track.minutes)}
-          r={Math.min(5.4, 1.35 + Math.sqrt(track.plays) * .32)}
+          r={Math.min(8.5, 1.25 + Math.sqrt(track.plays) * .7)}
           {...tooltipHandlers({ key: track.id, title: track.name, detail: `${track.artist} · ${track.year} · ${clock(track.minutes)} · ${track.plays} ${track.plays === 1 ? 'play' : 'plays'}` })}/>)}
         {decades.length > 1 && <path className="ls-trend-line" d={line(decades.map(point => [x(medianAt(point.year)), y(point.minutes)]))}/>}
         {decades.map((point, index) => {
