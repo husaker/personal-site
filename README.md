@@ -64,8 +64,8 @@ Spotify source artwork URLs are retained in the snapshot. The API maps `i.scdn.c
 - Minutes estimate catalog duration from cached full-track lengths, not measured listening time. Unknown durations are not imputed.
 - Repeat streaks follow chronological events for the same track ID. Another track breaks a run; gaps alone do not. The earliest run wins ties; clipped date boundaries are identified.
 - First logged plays use the earliest event in the full available log. They do not establish when the listener first discovered a track.
-- Current Year is the default range. One range controls every section. Dates and hours use UTC+3. Empty days mean no recorded events, not confirmed silence. Boundary buckets retain their actual dates.
-- Artist eras shows up to ten artists ranked over the selected period; monthly shares use all recorded plays that month as denominator and one shared color scale.
+- Current Year is the local default and All time is the Pages default. Artist eras and the replay curve use the full log; the other charts follow the period filter. Dates and hours use UTC+3. Empty days mean no recorded events, not confirmed silence. Boundary buckets retain their actual dates.
+- Artist eras stacks weekly play counts for up to seven artists ranked across the full log. Weekday minutes include days with no logged plays. The replay curve uses the full log; release charts use the selected period and album release metadata.
 - The album mosaic shows up to 48 albums. Square sizes group play counts or estimated duration; their areas are not an exact proportional scale.
 - Charts and small album covers expose details on hover and keyboard focus. Artist, album and track selection filters the library. Multi-year activity calendars show the last 366 days while totals and trends retain the full range.
 

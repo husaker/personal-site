@@ -74,20 +74,6 @@ function longestRepeatStreak(selected, all) {
     clippedEnd: all[start + best.length]?.trackId === first.trackId,
   };
 }
-function artistEras(selected, range, rankedArtists) {
-  const months = new Map();
-  for (let key = bucketStart(range.from, 'month'); key <= range.to; key = nextBucket(key, 'month')) {
-    const end = bucketEnd(key, 'month');
-    months.set(key, { key, from: key < range.from ? range.from : key, to: end > range.to ? range.to : end, partial: key < range.from || end > range.to, plays: 0, counts: {} });
-  }
-  for (const play of selected) {
-    const month = months.get(bucketStart(play.day, 'month'));
-    const id = play.artistId || play.artistName;
-    month.plays++;
-    month.counts[id] = (month.counts[id] || 0) + 1;
-  }
-  return { months: [...months.values()], artists: rankedArtists.slice(0, 10).map(({ id, name }) => ({ id, name })) };
-}
 export function buildListeningStory(input, range, grain = 'week') {
   if (!validDay(range.from) || !validDay(range.to) || range.from > range.to) throw new Error('Choose a valid date range.');
   // One timestamp is one play; keep the first source row when timestamps coincide.
@@ -131,11 +117,14 @@ export function buildListeningStory(input, range, grain = 'week') {
   const peakPart = [...dayParts].sort((a, b) => b.plays - a.plays)[0];
   const weekdays = fingerprint.map((hours, i) => ({ name: weekdayNames[i], plays: hours.reduce((a, b) => a + b, 0) }));
   const peakWeekday = [...weekdays].sort((a, b) => b.plays - a.plays)[0];
-  const leaderIds = new Set(artists.slice(0, 4).map(artist => artist.id));
+  const eraArtists = artists.slice(0, 7);
+  const eraTracks = tracks.slice(0, 10);
+  const leaderIds = new Set(eraArtists.map(artist => artist.id));
+  const tracksByWeek = new Set(eraTracks.map(track => track.id));
   const bucketMap = new Map();
   for (let day = bucketStart(range.from, grain); day <= range.to; day = nextBucket(day, grain)) {
     const end = bucketEnd(day, grain);
-    bucketMap.set(day, { key: day, from: day < range.from ? range.from : day, to: end > range.to ? range.to : end, partial: day < range.from || end > range.to, plays: 0, firstPlays: 0, replayPlays: 0, artists: {}, minutes: 0 });
+    bucketMap.set(day, { key: day, from: day < range.from ? range.from : day, to: end > range.to ? range.to : end, partial: day < range.from || end > range.to, plays: 0, firstPlays: 0, replayPlays: 0, artists: Object.create(null), tracks: Object.create(null), minutes: 0 });
   }
   for (const play of selected) {
     const item = bucketMap.get(bucketStart(play.day, grain));
@@ -144,6 +133,9 @@ export function buildListeningStory(input, range, grain = 'week') {
     const id = play.artistId || play.artistName;
     const group = leaderIds.has(id) ? id : '__other__';
     item.artists[group] = (item.artists[group] || 0) + 1;
+    if (tracksByWeek.has(play.trackId)) {
+      item.tracks[play.trackId] = (item.tracks[play.trackId] || 0) + 1;
+    }
     if (firstSeen.get(play.trackId) === play.recordKey) item.firstPlays += 1;
     else item.replayPlays += 1;
   }
@@ -152,7 +144,7 @@ export function buildListeningStory(input, range, grain = 'week') {
   const top = artists[0] || null;
   return {
     range, grain, selected, artists, tracks, albums, genres, buckets, calendar, fingerprint, weekdays,
-    eras: artistEras(selected, range, artists),
+    eraArtists, eraTracks,
     total: selected.length, minutes, hours: minutes / 60, activeDays: dates.size, dayCount,
     firstPlays, replayPlays, replayShare: selected.length ? replayPlays / selected.length : 0,
     top, topShare: top ? top.plays / selected.length : 0,

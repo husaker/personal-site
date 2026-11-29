@@ -33,6 +33,7 @@ export function enrich(payload) {
       minutes: (track?.durationMs ?? 0) / 60_000,
       coverUrl: track?.coverUrl || album?.coverUrl || '',
       albumId: track?.albumId ?? '',
+      releaseYear: /^\d{4}(?:-|$)/.test(album?.releaseDate || '') ? Number(album.releaseDate.slice(0, 4)) : null,
       albumName: album?.name ?? 'Unknown album',
       artistId: track?.primaryArtistId ?? '',
       artistCoverUrl: artist?.coverUrl ?? '',

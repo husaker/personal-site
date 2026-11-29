@@ -25,7 +25,7 @@ export default function ActivityCalendar({ days, activeDays }) {
     buttons.current[Math.max(0, Math.min(days.length - 1, next))]?.focus();
   }
   return <>
-    <div className="ls-calendar-scroll"><div className="ls-calendar" role="group" aria-label={`${activeDays} days with recorded plays; daily activity`}>
+    <div className="ls-calendar-frame"><div className="ls-calendar" style={{ '--calendar-weeks': Math.ceil((padding + days.length) / 7) }} role="group" aria-label={`${activeDays} days with recorded plays; daily activity`}>
       {Array.from({ length: padding }, (_, i) => <i className="empty" key={`pad-${i}`} aria-hidden="true"/>)}
       {days.map((day, index) => <button key={day.day} ref={element => { buttons.current[index] = element; }} className={`ls-calendar-day level-${day.level}`}
         tabIndex={tabDay === index ? 0 : -1} aria-label={`${dateLabel(day.day)}: ${countLabel(day.plays)}`}

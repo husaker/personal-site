@@ -162,70 +162,17 @@ test('single plays and empty windows do not invent a repeat streak', () => {
   assert.equal(buildListeningStory(values, { from: '2026-08-03', to: '2026-08-03' }).longestStreak, null);
 });
 
-test('artist eras rank period artists while retaining all-play denominators and empty months', () => {
-  const values = [
-    play('2026-01-01T10:00:00Z', 'a'), play('2026-01-02T10:00:00Z', 'a'), play('2026-01-03T10:00:00Z', 'b'),
-    play('2026-02-01T10:00:00Z', 'b'), play('2026-02-02T10:00:00Z', 'b'), play('2026-02-03T10:00:00Z', 'b'), play('2026-02-04T10:00:00Z', 'a'),
-  ];
-  const { eras, total } = buildListeningStory([...values, values[0]], { from: '2026-01-01', to: '2026-03-31' });
-  assert.deepEqual(eras.artists.map(a => a.id), ['two', 'one']);
-  assert.deepEqual(eras.months.map(m => m.plays), [3, 4, 0]);
-  assert.equal(eras.months[0].counts.one / eras.months[0].plays, 2 / 3);
-  assert.equal(eras.months[1].counts.two / eras.months[1].plays, 3 / 4);
-  assert.deepEqual(eras.months[2].counts, {});
-  assert.equal(eras.months.reduce((sum, m) => sum + m.plays, 0), total);
-});
-
-test('artist eras clip selected months and determine leaders only inside the selected dates', () => {
-  const values = [play('2026-01-02T10:00:00Z', 'a'), play('2026-01-03T10:00:00Z', 'a'), play('2026-01-20T10:00:00Z', 'b')];
-  const { eras } = buildListeningStory(values, { from: '2026-01-15', to: '2026-02-05' });
-  assert.deepEqual(eras.artists.map(a => a.id), ['two']);
-  assert.deepEqual(eras.months.map(m => [m.from, m.to, m.partial, m.plays]), [['2026-01-15', '2026-01-31', true, 1], ['2026-02-01', '2026-02-05', true, 0]]);
-});
-
-test('tied era leaders are stable across source order and empty windows have no artists', () => {
-  const values = [play('2026-01-02T10:00:00Z', 'b'), play('2026-01-03T10:00:00Z', 'a')];
-  const range = { from: '2026-01-01', to: '2026-01-31' };
-  assert.deepEqual(buildListeningStory(values, range).eras.artists.map(a => a.id), ['one', 'two']);
-  assert.deepEqual(buildListeningStory([...values].reverse(), range).eras.artists.map(a => a.id), ['one', 'two']);
-  assert.deepEqual(buildListeningStory([], range).eras.artists, []);
-});
-
-test('artist eras rank by period totals and keep every monthly count', () => {
-  const values = [];
-  for (const [month, ranking] of [['01', [['a', 6], ['b', 5], ['c', 4], ['d', 3], ['e', 2], ['f', 1]]], ['02', [['f', 6], ['g', 5], ['a', 1]]]]) {
-    let minute = 0;
-    for (const [artist, count] of ranking) for (let i = 0; i < count; i++) {
-      const event = play(`2026-${month}-01T10:${String(minute++).padStart(2, '0')}:00Z`, artist);
-      values.push({ ...event, artistId: artist, artistName: artist.toUpperCase() });
-    }
-  }
-  const { eras } = buildListeningStory(values, { from: '2026-01-01', to: '2026-02-28' });
-  assert.deepEqual(eras.artists.map(a => a.id), ['a', 'f', 'b', 'g', 'c', 'd', 'e']);
-  assert.equal(eras.months[0].plays, 21);
-  assert.equal(eras.months[0].counts.f, 1); // Monthly counts remain visible even when the artist was less popular.
-  assert.equal(eras.months[1].plays, 12);
-  assert.equal(eras.artists.filter(a => a.id === 'a').length, 1);
-});
-
-test('artist eras use stable ties at the tenth-place boundary', () => {
-  const values = 'mlkjihgfedcba'.split('').map((artist, minute) => ({
-    ...play(`2026-01-01T10:${String(minute).padStart(2, '0')}:00Z`, artist), artistId: artist, artistName: artist.toUpperCase(),
-  }));
-  const range = { from: '2026-01-01', to: '2026-01-31' };
-  assert.deepEqual(buildListeningStory(values, range).eras.artists.map(a => a.id), 'abcdefghij'.split(''));
-  assert.deepEqual(buildListeningStory([...values].reverse(), range).eras.artists.map(a => a.id), 'abcdefghij'.split(''));
-});
-
-test('artist eras cap the period ranking at ten even when other artists lead individual months', () => {
-  const values = 'abcdefghijk'.split('').flatMap((artist, index) => [0, 1].map(repeat => ({
-    ...play(`2026-01-01T10:${String(index * 2 + repeat).padStart(2, '0')}:00Z`, artist), artistId: artist, artistName: artist.toUpperCase(),
-  })));
-  values.push({ ...play('2026-02-01T10:00:00Z', 'z'), artistId: 'z', artistName: 'Z' });
-  const { eras } = buildListeningStory(values, { from: '2026-01-01', to: '2026-02-28' });
-  assert.deepEqual(eras.artists.map(a => a.id), 'abcdefghij'.split(''));
-  assert.equal(eras.months[0].plays, 22); // Includes the artist outside the displayed top ten.
-  assert.equal(eras.months[1].plays, 1);
-  assert.equal(eras.months[1].counts.z, 1);
-  assert.deepEqual(buildListeningStory(values, { from: '2026-02-01', to: '2026-02-28' }).eras.artists.map(a => a.id), ['z']);
+test('weekly artist eras retain seven ranked series, empty weeks and non-leader plays', () => {
+  const history = 'abcdefgh'.split('').flatMap((id, index) =>
+    Array.from({ length: 8 - index }, (_, i) => ({
+      ...play(`2026-01-06T${String(index).padStart(2, '0')}:${String(i).padStart(2, '0')}:00Z`, id),
+      artistId: id,
+      artistName: id,
+    })));
+  const story = buildListeningStory(history, { from: '2026-01-06', to: '2026-01-18' });
+  assert.deepEqual(story.eraArtists.map(artist => artist.id), [...'abcdefg']);
+  assert.deepEqual(story.buckets.map(week => week.plays), [36, 0]);
+  assert.equal(story.buckets[0].artists.g, 2);
+  assert.equal(story.buckets[0].artists.__other__, 1);
+  assert.equal(story.buckets[0].partial, true);
 });

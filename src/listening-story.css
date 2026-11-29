@@ -106,30 +106,24 @@
 .ls-chart-bars { min-width: 0; height: 190px; display: flex; align-items: end; gap: clamp(.25px, calc(60px / var(--week-count)), 5px); border-bottom: 1px solid var(--ink); position: relative; background: linear-gradient(var(--line),var(--line)) center / 100% 1px no-repeat; }
 .ls-bucket-wrap { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: end; position: relative; }
 .ls-bucket { height: 190px; width: 100%; border: 0; background: none; padding: 0; display: flex; align-items: end; position: relative; }
-.ls-bucket:hover .ls-weekly-bar { background: var(--orange); }
 .ls-bucket.selected { outline: 2px solid var(--ink); outline-offset: 2px; }
-.ls-weekly-bar { display: block; width: 100%; background: var(--ink); }
+.ls-weekly-bar { display: flex; flex-direction: column; width: 100%; }
+.ls-weekly-bar > i { flex-basis: 0; }
+.ls-first-play { background: var(--acid); }
+.ls-replay { background: var(--ink); }
+.ls-weekly-legend { margin-bottom: 10px; }
 .ls-bucket-label { position: absolute; top: calc(100% + 12px); left: 0; font: 10px var(--font-mono); color: var(--muted); white-space: nowrap; }
 .ls-bucket-wrap:last-child>.ls-bucket-label { left: auto; right: 0; }
 .ls-chart-tooltip { width: 230px; }
-.ls-eras-scale { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--muted); font: 10px var(--font-mono); }
-.ls-eras-scale>i { width: 57px; height: 6px; background: linear-gradient(to right,var(--ink),var(--acid)); }
-.ls-eras-scroll { overflow-x: auto; padding: 3px 3px; }
-.ls-era-row { display: grid; grid-template-columns: 132px repeat(var(--era-months), minmax(0, 1fr)); gap: 5px; align-items: center; margin-bottom: 5px; }
-.ls-era-row>span { min-width: 0; }
-.ls-era-months { align-items: start; color: var(--muted); font: 11px var(--font-mono); margin-bottom: 16px; text-align: center; }
-.ls-era-months small { display: block; font: 9px var(--font-mono); margin-top: 5px; }
-.ls-era-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding-right: 10px; }
-.ls-era-cell { display: block; width: 100%; height: 29px; padding: 0; border: 0; background: color-mix(in srgb,var(--acid) calc(var(--era-heat) * 100%),var(--ink)); }
-.ls-era-cell:hover, .ls-era-cell.selected { outline: 2px solid var(--ink); outline-offset: 1px; }
-.ls-rhythm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.ls-rhythm-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 36px; margin-top: 34px; }
 .ls-calendar-block, .ls-clock-block { min-width: 0; }
 .ls-subheading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
 .ls-subheading h3 { font-size: 15px; }
 .ls-subheading>span { font: 10px var(--font-mono); color: var(--muted); }
-.ls-calendar-scroll, .ls-fingerprint-scroll { overflow-x: auto; padding: 3px 2px 10px; }
-.ls-calendar { display: grid; grid-template-rows: repeat(7,9px); grid-auto-flow: column; grid-auto-columns: 9px; gap: 4px; width: max-content; }
-.ls-calendar i, .ls-calendar-day { width: 9px; height: 9px; background: var(--ink); }
+.ls-fingerprint-scroll { overflow-x: auto; padding: 3px 2px 10px; }
+.ls-calendar-frame { padding: 4px; }
+.ls-calendar { display: grid; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--calendar-weeks), minmax(0, 1fr)); grid-auto-flow: column; gap: clamp(2px, .4vw, 5px); width: min(100%, calc(var(--calendar-weeks) * 25px)); margin-inline: auto; }
+.ls-calendar i, .ls-calendar-day { width: 100%; aspect-ratio: 1; min-width: 0; background: var(--ink); }
 .ls-calendar-day { display: block; padding: 0; border: 0; border-radius: 0; }
 .ls-activity-tooltip { width: 210px; }
 .ls-calendar i.empty { background: none; }
@@ -249,7 +243,6 @@
   .ls-genre-line { display: block; }
   .ls-genre-tags { margin-top: 15px; }
   .ls-genre-tags>span { font-size: 9px; }
-  .ls-eras-scale { margin-left: 0; }
   .ls-calendar-caption { font-size: 9px; }
   .ls-library-table-head, .ls-library-row { grid-template-columns: 18px minmax(0,1fr) 65px; gap: 10px; }
   .ls-library-table-head>span:last-child, .ls-library-minutes { display: none; }
@@ -261,4 +254,58 @@
   .ls-methods>div { grid-template-columns: 1fr; }
   .ls-custom-range label, .ls-custom-range input { width: 100%; }
   .ls-library-controls input, .ls-library-controls select, .ls-custom-range input { font-size: 16px; }
+}
+
+.ls-insight-plot { min-width: 0; }
+.ls-insight-plot svg { display: block; }
+.ls-insight-plot text { fill: var(--muted); font: 11px var(--font-mono); }
+.ls-plot-axis { stroke: var(--ink); }
+.ls-plot-rule { stroke: var(--line); }
+.ls-plot-cursor { stroke: var(--ink); stroke-dasharray: 3 4; }
+.ls-plot-hit { fill: transparent; outline: none; }
+.ls-plot-hit:focus-visible { stroke: var(--ink); }
+.ls-wave-layer { stroke: var(--paper); stroke-width: .65; stroke-linejoin: round; }
+.ls-wave-legend { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 0; margin: 0 0 16px; list-style: none; font: 12px var(--font-body); }
+.ls-wave-legend li, .ls-chart-tooltip .ls-wave-tooltip-row { display: flex; align-items: center; gap: 7px; }
+.ls-wave-legend i, .ls-wave-tooltip-row i { display: block; flex: 0 0 9px; height: 9px; }
+.ls-wave-tooltip-row b { margin-left: auto; font: 11px var(--font-mono); }
+.ls-chart-tooltip .ls-wave-tooltip-row i { outline: 1px solid var(--muted); }
+.ls-replay-band { fill: #b8c5a3; }
+.ls-trend-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+.ls-length-chart { margin-top: 26px; }
+.ls-release-dot { fill: #82986d; }
+.ls-release-dot:hover { fill: var(--orange); }
+.ls-decade-dot { fill: var(--orange); stroke: var(--ink); }
+@media (max-width: 690px) {
+  .ls-calendar-frame { padding-inline: 2px; }
+}
+
+.ls-chart-note { max-width: 68ch; color: var(--muted); font: 14px/1.55 var(--font-body); margin: -6px 0 16px; }
+.ls-release-dot, .ls-decade-dot { cursor: help; }
+.ls-decade-dot:hover, .ls-decade-dot:focus-visible { stroke-width: 2; }
+.ls-insight-plot .ls-duration-label { fill: var(--ink); stroke: var(--paper); stroke-width: 3px; paint-order: stroke; pointer-events: none; }
+
+.ls-track-waves { --track-label-width: clamp(155px, 29%, 330px); margin-top: 24px; }
+.ls-track-waves-list { margin: 0; padding: 0; list-style: none; }
+.ls-track-wave-row { display: grid; grid-template-columns: var(--track-label-width) minmax(0, 1fr); gap: 16px; align-items: center; min-height: 51px; border-bottom: 1px solid var(--line); }
+.ls-track-wave-label { display: flex; align-items: center; min-width: 0; gap: 10px; }
+.ls-track-wave-label .ls-artwork { width: 32px; height: 32px; }
+.ls-track-wave-label > div { min-width: 0; }
+.ls-track-wave-label strong, .ls-track-wave-label > div > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ls-track-wave-label strong { font-size: 13px; }
+.ls-track-wave-label > div > span { margin-top: 3px; font-size: 11px; color: var(--muted); }
+.ls-track-wave-plot { position: relative; min-width: 0; height: 46px; }
+.ls-track-wave-plot svg { display: block; width: 100%; height: 100%; }
+.ls-track-wave-weeks { display: flex; position: absolute; inset: 0; }
+.ls-track-wave-weeks button { flex: 1 1 0; min-width: 0; padding: 0; background: none; border: 0; }
+.ls-track-wave-weeks button:hover, .ls-track-wave-weeks button:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
+.ls-track-wave-axis { position: relative; height: 24px; margin: 9px 0 0 calc(var(--track-label-width) + 16px); font: 10px var(--font-mono); color: var(--muted); }
+.ls-track-wave-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ls-track-wave-axis .first { transform: none; }
+.ls-track-wave-axis .last { transform: translateX(-100%); }
+@media (max-width: 520px) {
+  .ls-track-waves { --track-label-width: 42%; }
+  .ls-track-wave-row { gap: 8px; }
+  .ls-track-wave-axis { margin-left: calc(var(--track-label-width) + 8px); }
+  .ls-track-wave-axis span:not(.first):not(.last) { display: none; }
 }
