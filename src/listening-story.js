@@ -95,15 +95,20 @@ export function buildListeningStory(input, range, grain = 'week') {
   const firstPlays = selected.filter(p => firstSeen.get(p.trackId) === p.recordKey).length;
   const replayPlays = selected.length - firstPlays;
   const dates = new Map();
-  for (const play of selected) dates.set(play.day, (dates.get(play.day) || 0) + 1);
-  const maximum = Math.max(0, ...dates.values());
+  for (const play of selected) {
+    if (!dates.has(play.day)) dates.set(play.day, []);
+    dates.get(play.day).push(play);
+  }
   const dayCount = daysBetween(range.from, range.to);
   // Keep a calendar bounded for multi-year logs; full totals and trends retain the entire range.
   const calendarStart = dayCount > 366 ? shift(range.to, -365) : range.from;
   const calendar = Array.from({ length: Math.min(dayCount, 366) }, (_, i) => {
     const day = shift(calendarStart, i);
-    const plays = dates.get(day) || 0;
-    return { day, plays, level: plays ? Math.max(1, Math.ceil(plays / maximum * 4)) : 0 };
+    const entries = dates.get(day) || [];
+    const topTrack = groups(entries, play => play.trackId, play => ({
+      name: play.trackName || 'Unknown track', coverUrl: play.coverUrl || '',
+    }))[0];
+    return { day, plays: entries.length, minutes: entries.reduce((sum, play) => sum + play.minutes, 0), topTrack: topTrack ? { name: topTrack.name, coverUrl: topTrack.coverUrl } : null };
   });
   const fingerprint = Array.from({ length: 7 }, () => Array(24).fill(0));
   const dayParts = partNames.map(name => ({ name, plays: 0 }));

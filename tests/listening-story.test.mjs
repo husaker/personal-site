@@ -76,7 +76,7 @@ test('empty periods have zero rates and never invent a leading artist or rhythm'
   assert.equal(story.peakPart, null);
   assert.equal(story.peakWeekday, null);
   assert.equal(story.calendar.length, 30);
-  assert.ok(story.calendar.every(day => day.plays === 0 && day.level === 0));
+  assert.ok(story.calendar.every(day => day.plays === 0 && day.topTrack === null));
 });
 
 test('missing or invalid durations and genre tags do not create false listening hours', () => {
@@ -175,4 +175,20 @@ test('weekly artist eras retain seven ranked series, empty weeks and non-leader 
   assert.equal(story.buckets[0].artists.g, 2);
   assert.equal(story.buckets[0].artists.__other__, 1);
   assert.equal(story.buckets[0].partial, true);
+});
+
+test('activity sums daily minutes and shows the most played track with its own cover', () => {
+  const sample = [
+    { ...play('2026-08-02T10:00:00Z', 'a'), coverUrl: 'track-cover' },
+    { ...play('2026-08-02T10:03:00Z', 'a'), coverUrl: 'track-cover' },
+    ...['b', 'c', 'd'].map((id, i) => ({
+      ...play(`2026-08-02T11:0${i}:00Z`, id, 4),
+      albumId: 'shared', albumName: 'Shared album', coverUrl: 'cover', artistId: 'two', artistName: 'Two',
+    })),
+  ];
+  const { calendar } = buildListeningStory(sample, { from: '2026-08-02', to: '2026-08-03' });
+  assert.deepEqual(calendar[0], {
+    day: '2026-08-02', plays: 5, minutes: 18, topTrack: { name: 'A', coverUrl: 'track-cover' },
+  });
+  assert.equal(calendar[1].plays, 0);
 });
