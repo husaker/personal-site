@@ -1,0 +1,27 @@
+name: Refresh Cloudflare Pages
+
+on:
+  schedule:
+    # 07:17 Europe/Moscow
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  request-build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Trigger the production build
+        env:
+          CLOUDFLARE_PAGES_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [[ -z "$CLOUDFLARE_PAGES_DEPLOY_HOOK" ]]; then
+            echo "::notice::Set CLOUDFLARE_PAGES_DEPLOY_HOOK to enable automatic refreshes."
+            exit 0
+          fi
+          curl --proto '=https' --fail --silent --max-time 30 \
+            --request POST --output /dev/null --url "$CLOUDFLARE_PAGES_DEPLOY_HOOK"
+          echo "Cloudflare accepted the build request. Check Pages deployments for the build result."

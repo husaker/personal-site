@@ -1,6 +1,6 @@
 # Daniil Dovbii — Personal Records
 
-Local portfolio with a record-store visual style and On Repeat Dashboard for personal Spotify listening history. English UI; shared design tokens, header and footer across all pages. No hosting or analytics is configured.
+Local portfolio with a record-store visual style and On Repeat Dashboard for personal Spotify listening history. English UI; shared design tokens, header and footer across all pages. Production can be deployed to Cloudflare Pages.
 
 ## Run
 
@@ -17,7 +17,17 @@ npm run build
 npm run preview
 ```
 
-Vite dev/preview supplies the read-only local data endpoint. `dist/` alone is not a complete VPS deployment: a data endpoint and SPA fallback would be needed. Private listening data is not bundled into `dist/`.
+The default build uses the same read-only data endpoint as local Vite. For a self-contained static deployment, use the Cloudflare Pages build below.
+
+## Cloudflare Pages
+
+Connect the private repository using Pages Git integration. Set the production branch to `main`, the build command to `npm run build:pages`, and the output directory to `dist`. Use the repository root and set preview builds to **None**. Node is selected by `.node-version`.
+
+In the **Production** build variables, add `USER_SHEET_ID` and the encrypted `GOOGLE_SERVICE_ACCOUNT_JSON`. Use a dedicated Google service account with Viewer access to the logging workbook. Keep these values out of Git and client-side Vite variables.
+
+The Pages build reads all listening rows and metadata from Sheets, deduplicates plays by timestamp and bundles only dashboard data into `dist/data/listening.json`. The published file contains real listening timestamps and references Spotify artwork. If the source import fails, the build fails and the previous deployment remains active.
+
+For the daily refresh, create a production Deploy Hook for `main` in **Settings → Build**. Save its URL in the GitHub Actions repository secret `CLOUDFLARE_PAGES_DEPLOY_HOOK`. The **Refresh Cloudflare Pages** workflow calls it daily at 07:17 Moscow time and can also be run manually. Verify the deployment in Cloudflare after the workflow accepts the request.
 
 ## Pages and source
 
