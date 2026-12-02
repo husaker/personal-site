@@ -42,13 +42,41 @@ function PeriodControls({ preset, setPreset, range, custom, setCustom, applyCust
 }
 function BigPicture({ story, onArtist, onAlbum, onTrack }) {
   const [view, setView] = useState('artists');
+  const tracksByArtist = useMemo(() => {
+    const tracks = new Map();
+    for (const play of story.selected) {
+      const artist = play.artistId || play.artistName;
+      if (!tracks.has(artist)) tracks.set(artist, new Set());
+      tracks.get(artist).add(play.trackId);
+    }
+    return tracks;
+  }, [story.selected]);
   const leaders = story[view].slice(0, 5);
   return <section className="ls-overview" id="listening-overview">
     <div className="ls-overview-copy"><h2><em>Leading</em> the mix.</h2><div className="ls-mix-switch" role="group" aria-label="Leading the mix view">{[['artists', 'Artists'], ['tracks', 'Tracks'], ['albums', 'Albums']].map(([value, label]) => <button key={value} className={view === value ? 'active' : ''} aria-pressed={view === value} onClick={() => setView(value)}>{label}</button>)}</div></div>
     {leaders.length > 0 && <><ol className="ls-leaders" aria-label={`Top ${leaders.length} ${view}`}>{leaders.map((item, index) => {
       const album = view === 'artists' ? story.albums.find(album => album.artistId === item.id && album.coverUrl) || story.albums.find(album => album.artistId === item.id) : null;
       const open = view === 'artists' ? onArtist : view === 'albums' ? onAlbum : onTrack;
-      return <li key={`${view}:${item.id}`}><button className="ls-leader" onClick={() => open(item.id)} aria-label={`Explore ${item.name} ${view === 'tracks' ? 'plays' : 'tracks'}`}><span className="ls-leader-sleeve"><Artwork src={album?.coverUrl || item.coverUrl} name={item.name} alt={album?.coverUrl ? `${album.name} album cover` : `${item.name} artwork`} index={index} eager/><span className="ls-leader-open"><Arrow down/></span></span><strong title={item.name}>{item.name}</strong>{view !== 'artists' && <span className="ls-leader-byline" title={item.artistName}>{item.artistName}</span>}<span className="ls-leader-count">{fmt(item.plays)} plays</span></button></li>;
+      const plays = `${fmt(item.plays)} ${item.plays === 1 ? 'play' : 'plays'}`;
+      const minutes = item.minutes > 0 ? fmt(item.minutes) : null;
+      const trackCount = view === 'artists' ? tracksByArtist.get(item.id)?.size : undefined;
+      const uniqueTracks = trackCount ? `${fmt(trackCount)} unique ${trackCount === 1 ? 'track' : 'tracks'}` : null;
+      return <li key={`${view}:${item.id}`}>
+        <button className="ls-leader" onClick={() => open(item.id)}
+          aria-label={`Explore ${item.name} ${view === 'tracks' ? 'plays' : 'tracks'}, ${plays}${minutes ? `, ${minutes} estimated minutes` : ''}${uniqueTracks ? `, ${uniqueTracks}` : ''}`}>
+          <span className="ls-leader-sleeve">
+            <Artwork src={album?.coverUrl || item.coverUrl} name={item.name} alt={album?.coverUrl ? `${album.name} album cover` : `${item.name} artwork`} index={index} eager/>
+            <span className="ls-leader-open"><Arrow down/></span>
+          </span>
+          <strong title={item.name}>{item.name}</strong>
+          {view !== 'artists' && <span className="ls-leader-byline" title={item.artistName}>{item.artistName}</span>}
+          <span className="ls-leader-count">
+            {plays}
+            {minutes && <><br/><span title="Estimated from full track durations">{minutes} min</span></>}
+            {uniqueTracks && <><br/>{uniqueTracks}</>}
+          </span>
+        </button>
+      </li>;
     })}</ol></>}
     <div className="ls-stat-strip"><div><strong>{fmt(story.total)}</strong><span>Plays</span></div><div><strong>{fmt(story.artists.length)}</strong><span>Artists</span></div><div><strong>{fmt(story.tracks.length)}</strong><span>Tracks</span></div><div><strong>{story.durationKnown ? fmt(story.minutes) : '—'}</strong><span title="Estimated from full track durations">{story.durationKnown ? 'Listening minutes' : 'Duration unavailable'}</span></div></div></section>;
 }

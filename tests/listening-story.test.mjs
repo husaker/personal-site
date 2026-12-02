@@ -192,3 +192,23 @@ test('activity sums daily minutes and shows the most played track with its own c
   });
   assert.equal(calendar[1].plays, 0);
 });
+
+test('album runs need different tracks, break on missing albums or gaps, and can cross weeks', () => {
+  const entry = (time, id, album = 'album') => ({ ...play(time, id), albumId: album });
+  const sample = [
+    entry('2026-08-02T20:55:00Z', 'a'),
+    entry('2026-08-02T21:02:00Z', 'b'),
+    entry('2026-08-02T21:02:00Z', 'b'), // Duplicate source timestamp.
+    entry('2026-08-02T21:32:00Z', 'a'), // Exactly 30 minutes still joins.
+    entry('2026-08-02T22:03:00Z', 'a'), // New run, same track repeated.
+    entry('2026-08-02T22:05:00Z', 'a'),
+    entry('2026-08-02T22:07:00Z', 'b', ''),
+    entry('2026-08-02T22:09:00Z', 'b'),
+  ];
+  const overall = buildListeningStory(sample, { from: '2026-08-02', to: '2026-08-03' });
+  assert.equal(overall.total, 7);
+  assert.deepEqual(overall.buckets.map(bucket => bucket.albumPlays), [1, 2]);
+  assert.equal(overall.albumPlays, 3);
+  const clipped = buildListeningStory(sample, { from: '2026-08-02', to: '2026-08-02' });
+  assert.equal(clipped.albumPlays, 1);
+});

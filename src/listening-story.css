@@ -314,3 +314,10 @@
   .ls-track-wave-axis { margin-left: calc(var(--track-label-width) + 8px); }
   .ls-track-wave-axis span:not(.first):not(.last) { display: none; }
 }
+
+.ls-album-share { margin-top: 20px; padding-top: 21px; border-top: 1px solid var(--line); }
+.ls-album-share .ls-subheading { margin-bottom: 12px; }
+.ls-album-share .ls-subheading b { color: var(--ink); }
+.ls-album-share-chart { height: 153px; }
+.ls-album-share-chart .ls-y-axis, .ls-album-share-chart .ls-chart-bars, .ls-album-share-chart .ls-bucket { height: 115px; }
+.ls-album-run { background: var(--orange); }
