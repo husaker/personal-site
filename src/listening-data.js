@@ -22,6 +22,24 @@ export function rangeForPreset(preset, plays, current = todayMoscow()) {
   return { from: shiftDay(current, -(days - 1)), to: current };
 }
 
+export function wrappedSeasons(plays, current = todayMoscow()) {
+  const lastDayByYear = new Map();
+  for (const { day } of plays) {
+    const year = Number(day.slice(0, 4)) + Number(day.slice(5, 7) === '12');
+    if (!lastDayByYear.has(year) || day > lastDayByYear.get(year)) {
+      lastDayByYear.set(year, day);
+    }
+  }
+  return [...lastDayByYear.keys()].sort((a, b) => b - a).map(year => {
+    const end = `${year}-11-30`;
+    return {
+      year,
+      from: `${year - 1}-12-01`,
+      to: current <= end ? lastDayByYear.get(year) : end,
+    };
+  });
+}
+
 export function enrich(payload) {
   return payload.plays.map(play => {
     const track = payload.tracks[play.trackId];

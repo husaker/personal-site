@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import HoverTooltip from './HoverTooltip.jsx';
 
-const fmt = value => new Intl.NumberFormat('en-GB').format(value);
+const minutes = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const day = value => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 const percent = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
 const span = bucket => `${day(bucket.from)} — ${day(bucket.to)}${bucket.partial ? ' · partial period' : ''}`;
@@ -17,8 +17,8 @@ function WeeklyChart({ story, album = false }) {
     return () => observer.disconnect();
   }, []);
   useEffect(() => { setTooltip(null); }, [story.range.from, story.range.to]);
-  const maximum = Math.max(1, ...story.buckets.map(bucket => bucket.plays));
-  const axis = album ? ['100%', '50%', '0%'] : [fmt(maximum), fmt(Math.round(maximum / 2)), '0'];
+  const maximum = Math.max(2, Math.ceil(Math.max(...story.buckets.map(bucket => bucket.minutes))));
+  const axis = [minutes.format(maximum), minutes.format(maximum / 2), '0'];
   const tickCount = Math.min(tickCapacity, story.buckets.length);
   const ticks = new Set(Array.from({ length: tickCount }, (_, index) => Math.round(index * (story.buckets.length - 1) / Math.max(1, tickCount - 1))));
   function tooltipProps(key, data) {
@@ -41,35 +41,29 @@ function WeeklyChart({ story, album = false }) {
     };
   }
   return <>
-      <div className="ls-trend-scroll"><div className={`ls-chart ls-weekly-chart${album ? ' ls-album-share-chart' : ''}`}>
+      <div className="ls-trend-scroll"><div className="ls-chart ls-weekly-chart">
         <div className="ls-y-axis" aria-hidden="true">{axis.map((label, index) => <span key={index}>{label}</span>)}</div>
         <div className="ls-chart-bars" ref={plot} style={{ '--week-count': story.buckets.length }}>{story.buckets.map((bucket, index) => {
           const title = span(bucket);
-          const detail = `${fmt(bucket.plays)} ${bucket.plays === 1 ? 'play' : 'plays'}`;
-          const firstShare = bucket.plays ? percent.format(bucket.firstPlays / bucket.plays) : null;
-          const first = `${fmt(bucket.firstPlays)}${firstShare ? ` · ${firstShare}` : ''}`;
-          const otherPlays = bucket.plays - bucket.albumPlays;
-          const breakdown = album ? [
-            { color: 'ls-album-run', label: 'Album runs', count: bucket.albumPlays },
-            { color: 'ls-replay', label: 'Other plays', count: otherPlays },
-          ] : [
-            { color: 'ls-first-play', label: 'First logged', count: bucket.firstPlays, value: first },
-            { color: 'ls-replay', label: 'Replays', count: bucket.replayPlays, value: fmt(bucket.replayPlays) },
+          const highlighted = album ? bucket.albumMinutes : bucket.firstMinutes;
+          const breakdown = [
+            { color: album ? 'ls-album-run' : 'ls-first-play', label: album ? 'Album runs' : 'First logged', duration: highlighted },
+            { color: 'ls-replay', label: album ? 'Other plays' : 'Replays', duration: bucket.minutes - highlighted },
           ];
-          const emptyAlbumWeek = album && !bucket.plays;
-          const summary = emptyAlbumWeek ? 'No logged plays' : detail;
-          const rows = emptyAlbumWeek ? [] : breakdown.map(row => ({
+          const summary = bucket.minutes ? `${minutes.format(bucket.minutes)} est. min`
+            : bucket.plays ? 'Duration unavailable' : 'No logged plays';
+          const rows = bucket.minutes ? breakdown.map(row => ({
             ...row,
-            value: row.value ?? `${fmt(row.count)} · ${percent.format(row.count / bucket.plays)}`,
-          }));
-          const height = album && bucket.plays ? 100 : bucket.plays / maximum * 100;
+            value: `${minutes.format(row.duration)} min · ${percent.format(row.duration / bucket.minutes)}`,
+          })) : [];
+          const height = bucket.minutes / maximum * 100;
           const description = [summary, ...rows.map(row => `${row.label}: ${row.value}`)].join('. ');
           return <div className="ls-bucket-wrap" key={bucket.key}>
             <button className={`ls-bucket ${tooltip?.key === bucket.key ? 'selected' : ''}`}
               aria-label={`${title}: ${description}`}
               {...tooltipProps(bucket.key, { title, detail: summary, rows })}>
               <span className="ls-weekly-bar" style={{ height: `${height}%` }} aria-hidden="true">
-                {breakdown.map(row => <i key={row.label} className={row.color} style={{ flexGrow: row.count }}/>)}
+                {breakdown.map(row => <i key={row.label} className={row.color} style={{ flexGrow: row.duration }}/>)}
               </span>
             </button><span className="ls-bucket-label">{ticks.has(index) ? day(bucket.from) : '\u00a0'}</span>
           </div>;
@@ -87,20 +81,20 @@ function WeeklyChart({ story, album = false }) {
 
 export default function ListeningDynamics({ story }) {
   return <section className="ls-chapter ls-dynamics" id="listening-change" aria-labelledby="ls-weekly-heading">
-    <div className="ls-section-head"><h2 id="ls-weekly-heading">Listening over time</h2><span className="ls-dynamics-unit">Plays / week</span></div>
+    <div className="ls-section-head"><h2 id="ls-weekly-heading">Listening over time</h2><span className="ls-dynamics-unit">Est. minutes / week</span></div>
     <ul className="ls-wave-legend ls-weekly-legend" aria-label="Types of plays">
       <li><i className="ls-first-play"/>First logged</li>
       <li><i className="ls-replay"/>Replays</li>
     </ul>
     <WeeklyChart story={story}/>
-    <div className="ls-album-share">
-      <div className="ls-subheading"><h3>Album listening</h3><span><b>{percent.format(story.albumPlays / story.total)}</b> of plays</span></div>
-      <p className="ls-chart-note">Share of plays in runs of two or more different tracks from the same album, with no more than 30 minutes between logged starts.</p>
+    <section className="ls-album-listening" aria-labelledby="ls-album-listening-heading">
+      <div className="ls-section-head"><h3 id="ls-album-listening-heading">Album listening</h3><span className="ls-dynamics-unit">Est. minutes / week</span></div>
       <ul className="ls-wave-legend ls-weekly-legend" aria-label="Album listening breakdown">
         <li><i className="ls-album-run"/>Album runs</li>
         <li><i className="ls-replay"/>Other plays</li>
       </ul>
       <WeeklyChart story={story} album/>
-    </div>
+      <p className="ls-chart-note">{story.minutes > 0 && <><b>{percent.format(story.albumMinutes / story.minutes)} of listening time</b> was in album runs. </>}An album run includes two or more different tracks from the same album, with up to 30 minutes between logged starts.</p>
+    </section>
   </section>;
 }

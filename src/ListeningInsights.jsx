@@ -2,6 +2,7 @@ import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import HoverTooltip from './HoverTooltip.jsx';
 
 const fmt = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const minuteLabel = value => `${fmt.format(value)} min`;
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const shortDay = day => date.format(new Date(day + 'T00:00:00Z'));
 const percent = value => Math.round(value * 100) + '%';
@@ -73,7 +74,7 @@ function Plot({ label, max, format = value => fmt.format(value), marks, targets 
       })}
     </svg>
     {hit && active.anchor.isConnected && <HoverTooltip id={id} target={active.anchor} onDismiss={() => setActive(null)} className="ls-chart-tooltip">
-      <strong>{hit.title}</strong>{hit.detail && <small>{hit.detail}</small>}{hit.rows?.map((row, index) => <span className="ls-wave-tooltip-row" key={index}><i style={{ background: row.color }}/>{row.name}<b>{fmt.format(row.plays)}</b></span>)}
+      <strong>{hit.title}</strong>{hit.detail && <small>{hit.detail}</small>}{hit.rows?.map((row, index) => <span className="ls-wave-tooltip-row" key={index}><i style={{ background: row.color }}/>{row.name}<b>{minuteLabel(row.minutes)}</b></span>)}
     </HoverTooltip>}
   </div>;
 }
@@ -95,21 +96,21 @@ function area(upper, lower, path = line) {
 export function ArtistWaves({ story, Artwork }) {
   const artists = story.eraArtists;
   const weeks = story.buckets.map((bucket, i) => {
-    const rows = artists.map((artist, rank) => ({ name: artist.name, color: colors[rank], plays: bucket.artists[artist.id] || 0 }));
+    const rows = artists.map((artist, rank) => ({ name: artist.name, color: colors[rank], minutes: bucket.artistMinutes[artist.id] || 0 }));
     const title = `${shortDay(bucket.from)} — ${shortDay(bucket.to)}`;
     return { at: spread(i, story.buckets.length), text: shortDay(bucket.from), title, rows,
-      label: title + ': ' + rows.map(row => `${row.name} ${row.plays}`).join(', '),
-      total: rows.reduce((sum, row) => sum + row.plays, 0) };
+      label: title + ': ' + rows.map(row => `${row.name} ${minuteLabel(row.minutes)}`).join(', '),
+      total: rows.reduce((sum, row) => sum + row.minutes, 0) };
   });
   return <section className="ls-chapter" id="listening-eras">
-    <div className="ls-section-head"><h2>Artist eras</h2><span className="ls-dynamics-unit">Top 7 artists · All time · Plays / week</span></div>
+    <div className="ls-section-head"><h2>Artist eras</h2><span className="ls-dynamics-unit">Top 7 artists · All time · Est. minutes / week</span></div>
     <ul className="ls-wave-legend" aria-label="Top artists">{artists.map((artist, rank) => <li key={artist.id}><i style={{ background: colors[rank] }}/>{artist.name}</li>)}</ul>
-    <Plot label="Weekly plays for the seven most played artists" max={ceiling(Math.max(...weeks.map(week => week.total)))} marks={weeks} targets={weeks}>
+    <Plot label="Estimated weekly minutes for the seven leading artists" max={ceiling(Math.max(...weeks.map(week => week.total)))} marks={weeks} targets={weeks}>
       {({ x, y }) => artists.map((artist, rank) => {
-        const lower = weeks.map(week => week.rows.slice(0, rank).reduce((sum, row) => sum + row.plays, 0));
+        const lower = weeks.map(week => week.rows.slice(0, rank).reduce((sum, row) => sum + row.minutes, 0));
         if (weeks.length === 1) return <rect key={artist.id} x={x(.42)} width={x(.58) - x(.42)}
-          y={y(lower[0] + weeks[0].rows[rank].plays)} height={y(lower[0]) - y(lower[0] + weeks[0].rows[rank].plays)} fill={colors[rank]}/>;
-        return <path key={artist.id} d={area(weeks.map((week, i) => [x(week.at), y(lower[i] + week.rows[rank].plays)]),
+          y={y(lower[0] + weeks[0].rows[rank].minutes)} height={y(lower[0]) - y(lower[0] + weeks[0].rows[rank].minutes)} fill={colors[rank]}/>;
+        return <path key={artist.id} d={area(weeks.map((week, i) => [x(week.at), y(lower[i] + week.rows[rank].minutes)]),
           weeks.map((week, i) => [x(week.at), y(lower[i])]), smooth)} fill={colors[rank]} className="ls-wave-layer"/>;
       })}
     </Plot>
@@ -122,17 +123,17 @@ function TrackWaves({ story, Artwork }) {
   const tooltipId = useId();
   const tracks = story.eraTracks;
   const weeks = story.buckets;
-  const peak = Math.max(1, ...weeks.flatMap(week => Object.values(week.tracks)));
+  const peak = Math.max(1, ...weeks.flatMap(week => Object.values(week.trackMinutes)));
   const chartWidth = 1000;
   const baseline = 43;
   const center = index => (index + .5) / weeks.length;
   const ticks = ticksFor(weeks, 5);
 
   return <div className="ls-track-waves">
-    <div className="ls-subheading"><h3>Track eras</h3><span>Top 10 tracks · All time · Plays / week</span></div>
-    <ol className="ls-track-waves-list" aria-label="Most played tracks across the full log">
+    <div className="ls-subheading"><h3>Track eras</h3><span>Top 10 tracks · All time · Est. minutes / week</span></div>
+    <ol className="ls-track-waves-list" aria-label="Tracks with the most listening minutes across the full log">
       {tracks.map((track, rank) => {
-        const values = weeks.map(week => week.tracks[track.id] || 0);
+        const values = weeks.map(week => week.trackMinutes[track.id] || 0);
         const points = [[0, baseline], ...values.map((value, i) =>
           [center(i) * chartWidth, baseline - value / peak * 38]), [chartWidth, baseline]];
         const shape = area(points, [[0, baseline], [chartWidth, baseline]], smooth);
@@ -141,15 +142,14 @@ function TrackWaves({ story, Artwork }) {
             <Artwork src={track.coverUrl} name={track.name} index={rank}/>
             <div><strong title={track.name}>{track.name}</strong><span title={track.artistName}>{track.artistName}</span></div>
           </div>
-          <div className="ls-track-wave-plot" role="group" aria-label={track.name + ' weekly plays'}>
+          <div className="ls-track-wave-plot" role="group" aria-label={track.name + ' estimated weekly minutes'}>
             <svg viewBox={`0 0 ${chartWidth} 46`} preserveAspectRatio="none" aria-hidden="true">
               <path d={shape} fill={rank % 3 === 0 ? 'var(--orange)' : rank % 3 === 1 ? 'var(--acid)' : colors[2]}/>
             </svg>
             <div className="ls-track-wave-weeks">
               {weeks.map((week, index) => {
-                const plays = values[index];
                 const title = `${shortDay(week.from)} — ${shortDay(week.to)}`;
-                const detail = `${fmt.format(plays)} ${plays === 1 ? 'play' : 'plays'}`;
+                const detail = minuteLabel(values[index]);
                 const show = event => setHover({ anchor: event.currentTarget, track, title, detail });
                 const hide = event => {
                   const target = event.currentTarget;

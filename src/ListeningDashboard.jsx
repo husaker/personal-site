@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { enrich, moscowDay, rangeForPreset, todayMoscow } from './listening-data.js';
+import { enrich, moscowDay, rangeForPreset, todayMoscow, wrappedSeasons } from './listening-data.js';
 import { buildListeningStory, SERIES_COLORS, validDay } from './listening-story.js';
 import './listening-story.css';
 import ListeningDynamics from './ListeningDynamics.jsx';
@@ -32,13 +32,26 @@ function Artwork({ src, name, circle = false, index = 0, eager = false, alt = ''
 function SectionTitle({ title, children }) {
   return <div className="ls-section-head"><h2>{title}</h2>{children}</div>;
 }
-function PeriodControls({ preset, setPreset, range, custom, setCustom, applyCustom, period }) {
+function PeriodControls({ preset, setPreset, range, custom, setCustom, applyCustom, period, seasons }) {
   const today = period?.to || todayMoscow();
   const presets = period
     ? [['30', '30 days'], ['90', '90 days'], ['365', '1 year'], ['all', 'All time'], ['custom', 'Custom']]
     : [['30', '30 days'], ['90', '90 days'], ['365', '1 year'], ['year', 'Current Year'], ['all', 'All time'], ['custom', 'Custom']];
   const valid = validDay(custom.from) && validDay(custom.to) && custom.from <= custom.to && custom.to <= today && (!period || custom.from >= period.from);
-  return <div className="ls-period"><div className="ls-presets" role="group" aria-label="Listening period">{presets.map(([value, label]) => <button key={value} aria-pressed={preset === value} className={preset === value ? 'active' : ''} onClick={() => setPreset(value)}>{label}</button>)}</div><span className="ls-period-label">{spanLabel(range)}</span>{preset === 'custom' && <form className="ls-custom-range" onSubmit={event => { event.preventDefault(); if (valid) applyCustom(); }}><label>From<input aria-label="Start date" type="date" value={custom.from} min={period?.from} max={custom.to || today} onChange={event => setCustom({ ...custom, from: event.target.value })} required/></label><label>To<input aria-label="End date" type="date" value={custom.to} min={custom.from} max={today} onChange={event => setCustom({ ...custom, to: event.target.value })} required/></label><button disabled={!valid} type="submit">Apply range <Arrow/></button></form>}</div>;
+  function periodButton(value, label) {
+    return <button key={value} aria-pressed={preset === value} className={preset === value ? 'active' : ''} onClick={() => setPreset(value)}>{label}</button>;
+  }
+  return <div className="ls-period">
+    <div className="ls-presets" role="group" aria-label="Listening period">{presets.map(([value, label]) => periodButton(value, label))}</div>
+    <span className="ls-period-label" aria-live="polite">{spanLabel(range)}</span>
+    {seasons.length > 0 && <div className="ls-wrapped-period">
+      <span className="ls-period-label">Wrapped</span>
+      <div className="ls-presets" role="group" aria-label="Wrapped year">
+        {seasons.map(({ year }) => periodButton(`wrapped-${year}`, year))}
+      </div>
+    </div>}
+    {preset === 'custom' && <form className="ls-custom-range" onSubmit={event => { event.preventDefault(); if (valid) applyCustom(); }}><label>From<input aria-label="Start date" type="date" value={custom.from} min={period?.from} max={custom.to || today} onChange={event => setCustom({ ...custom, from: event.target.value })} required/></label><label>To<input aria-label="End date" type="date" value={custom.to} min={custom.from} max={today} onChange={event => setCustom({ ...custom, to: event.target.value })} required/></label><button disabled={!valid} type="submit">Apply range <Arrow/></button></form>}
+  </div>;
 }
 function BigPicture({ story, onArtist, onAlbum, onTrack }) {
   const [view, setView] = useState('artists');
@@ -80,13 +93,22 @@ function BigPicture({ story, onArtist, onAlbum, onTrack }) {
     })}</ol></>}
     <div className="ls-stat-strip"><div><strong>{fmt(story.total)}</strong><span>Plays</span></div><div><strong>{fmt(story.artists.length)}</strong><span>Artists</span></div><div><strong>{fmt(story.tracks.length)}</strong><span>Tracks</span></div><div><strong>{story.durationKnown ? fmt(story.minutes) : '—'}</strong><span title="Estimated from full track durations">{story.durationKnown ? 'Listening minutes' : 'Duration unavailable'}</span></div></div></section>;
 }
-function RepeatStreak({ story }) {
-  const run = story.longestStreak;
-  return <section className="ls-repeat-run" id="listening-repeat-run" aria-labelledby="ls-repeat-heading">
-    <div className="ls-repeat-heading"><div><h2 id="ls-repeat-heading">Stuck on repeat.</h2></div><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4"/></svg></div>
-    {run ? <><div className="ls-repeat-body"><Artwork src={run.coverUrl} name={run.name} alt={`${run.name} artwork`}/><div className="ls-repeat-track"><h3>{run.name}</h3><p>{run.artistName}</p><span className="ls-repeat-dates">{longDay(run.firstDay)} · {clockLabel(run.firstPlayedAt)}{run.firstPlayedAt !== run.lastPlayedAt && <> — {run.firstDay !== run.lastDay && `${longDay(run.lastDay)} · `}{clockLabel(run.lastPlayedAt)}</>} <small>UTC+3</small></span></div><div className="ls-repeat-count"><strong>{fmt(run.plays)}<small>×</small></strong><span>log entries in a row</span></div></div>
+function RepeatRecord({ run, byMinutes = false }) {
+  const label = byMinutes ? 'Longest by minutes' : 'Most consecutive plays';
+  return <div className="ls-repeat-record" role="group" aria-label={label}>
+    <p className="ls-repeat-label">{label}</p>
+    {run ? <><div className="ls-repeat-body"><Artwork src={run.coverUrl} name={run.name} alt={`${run.name} artwork`}/><div className="ls-repeat-track"><h3>{run.name}</h3><p>{run.artistName}</p><span className="ls-repeat-dates">{longDay(run.firstDay)} · {clockLabel(run.firstPlayedAt)}{run.firstPlayedAt !== run.lastPlayedAt && <> — {run.firstDay !== run.lastDay && `${longDay(run.lastDay)} · `}{clockLabel(run.lastPlayedAt)}</>} <small>UTC+3</small></span></div><div className="ls-repeat-count"><strong>{fmt(byMinutes ? run.minutes : run.plays)}<small>{byMinutes ? 'min' : '×'}</small></strong><span>{byMinutes ? `est. · ${fmt(run.plays)} log entries in a row` : 'log entries in a row'}</span></div></div>
       {run.distinctTimestamps < run.plays && <div className="ls-repeat-caption"><p className="ls-repeat-precision">{fmt(run.distinctTimestamps)} distinct {run.distinctTimestamps === 1 ? 'timestamp' : 'timestamps'}</p></div>}
       <details className="ls-repeat-details"><summary>Timestamps</summary><ol>{run.timestamps.map(group => <li key={group.playedAt}><time dateTime={group.playedAt}>{timeLabel(group.playedAt)}</time><span>{fmt(group.entries)} {group.entries === 1 ? 'entry' : 'entries'}</span></li>)}</ol><p>Consecutive entries for the same track. Duplicate timestamps are removed; gaps alone do not break a streak. Entries are not confirmed full listens.{run.clippedStart || run.clippedEnd ? ' This streak continues outside the selected dates.' : ''}{run.tieCount > 1 ? ` ${fmt(run.tieCount)} streaks tie; showing the earliest.` : ''}</p></details>
+    </> : <p className="ls-repeat-empty">No repeat streak with a known duration in this period.</p>}
+  </div>;
+}
+function RepeatStreak({ story }) {
+  return <section className="ls-repeat-run" id="listening-repeat-run" aria-labelledby="ls-repeat-heading">
+    <div className="ls-repeat-heading"><div><h2 id="ls-repeat-heading">Stuck on repeat.</h2></div><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4"/></svg></div>
+    {story.longestStreak ? <>
+      <RepeatRecord run={story.longestStreak}/>
+      <RepeatRecord run={story.longestStreakByMinutes} byMinutes/>
     </> : <p className="ls-repeat-empty">No consecutive repeats in this period.</p>}
   </section>;
 }
@@ -107,7 +129,7 @@ function Sound({ story, onAlbum }) {
   function hoverTooltip(event, album) {
     if (!document.activeElement?.matches('.ls-cover-tile:focus-visible')) showTooltip(event, album);
   }
-  const albums = [...story.albums].sort((a, b) => b[metric] - a[metric] || b.plays - a.plays).slice(0, 48);
+  const albums = story.albums.slice(0, 48);
   const max = Math.max(1, ...albums.map(album => album[metric]));
   return <section className="ls-chapter" id="listening-sound"><SectionTitle title="Albums"><div className="ls-chart-switch" role="group" aria-label="Cover size metric"><button aria-pressed={metric === 'plays'} className={metric === 'plays' ? 'active' : ''} onClick={() => setMetric('plays')}>By plays</button><button aria-pressed={metric === 'minutes'} className={metric === 'minutes' ? 'active' : ''} disabled={!story.durationKnown} onClick={() => setMetric('minutes')}>By duration, est.</button></div></SectionTitle>
       <div className="ls-cover-wall" aria-label={`Album covers grouped by ${metric === 'plays' ? 'recorded plays' : 'estimated catalog duration'}`}><div className="ls-cover-grid">{albums.map((album, index) => <button key={album.id} className="ls-cover-tile" onMouseEnter={event => hoverTooltip(event, album)} onMouseMove={event => { if (event.movementX || event.movementY) showTooltip(event, album); }} onMouseLeave={event => { if (!event.currentTarget.matches(':focus-visible')) hideTooltip(event); }} onFocus={event => showTooltip(event, album)} onBlur={hideTooltip} onKeyDown={event => { if (event.key === 'Escape') setTooltip(null); }} aria-describedby={tooltip?.album.id === album.id ? tooltipId : undefined} style={{ '--tile-span': Math.max(1, Math.min(4, Math.round(Math.sqrt(album[metric] / max) * 4))) }} onClick={() => { setTooltip(null); onAlbum(album.id); }} aria-label={`Explore ${album.name} by ${album.artistName}: ${fmt(album.plays)} plays, ${Math.round(album.minutes)} estimated minutes`}><Artwork src={album.coverUrl} name={album.name} alt={`${album.name} by ${album.artistName}`} index={index}/><span className="ls-cover-caption"><strong>{album.name}</strong><span>{album.artistName}</span><b>{fmt(album.plays)} plays · {Math.round(album.minutes)} est. min.</b></span><span className="ls-cover-open"><Arrow down/></span></button>)}</div></div>
@@ -126,7 +148,7 @@ const libraryPageSize = 10;
 
 function Library({ story, artistFilter, setArtistFilter, albumFilter, setAlbumFilter, trackFilter, setTrackFilter, tab, setTab }) {
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('plays');
+  const [sort, setSort] = useState('minutes');
   const [limit, setLimit] = useState(libraryPageSize);
   useEffect(() => setLimit(libraryPageSize), [query, sort, tab, artistFilter, albumFilter, trackFilter, story.range.from, story.range.to]);
   useEffect(() => setQuery(''), [artistFilter, albumFilter, trackFilter]);
@@ -174,7 +196,10 @@ export default function ListeningDashboard() {
   }, [retry]);
   const all = useMemo(() => payload ? enrich({ ...payload, plays: payload.plays.filter(play => play && play.trackId && Number.isFinite(Date.parse(play.playedAt))) }) : [], [payload]);
   const period = pagesBuild ? payload?.period : null;
+  const seasons = useMemo(() => wrappedSeasons(all, today), [all, today]);
   const range = useMemo(() => {
+    const season = seasons.find(({ year }) => preset === `wrapped-${year}`);
+    if (season) return { from: season.from, to: season.to };
     if (period) {
       if (preset === 'custom') return applied;
       if (preset !== 'all') {
@@ -184,7 +209,7 @@ export default function ListeningDashboard() {
       return period;
     }
     return preset === 'custom' ? applied : preset === 'year' ? { from: `${today.slice(0, 4)}-01-01`, to: today } : preset === 'all' ? { from: all.at(-1)?.day || today, to: today } : rangeForPreset(preset, []);
-  }, [preset, applied, all, today, period]);
+  }, [preset, applied, all, today, period, seasons]);
   const firstLoggedDay = all.at(-1)?.day || today;
   const lastLoggedDay = all[0]?.day || today;
   const fullStory = useMemo(() => buildListeningStory(all, { from: firstLoggedDay, to: lastLoggedDay }, 'week'),
@@ -196,13 +221,20 @@ export default function ListeningDashboard() {
   const releaseCharts = useMemo(() => releases(story.selected), [story.selected]);
   const weekdays = useMemo(() => weekdayMinutes(story), [story]);
   useEffect(() => { setArtistFilter(''); setAlbumFilter(''); setTrackFilter(''); }, [range.from, range.to]);
-  function setPreset(value) { if (value === 'custom') { setCustom(range); setApplied(range); } setPresetState(value); }
+  function setPreset(value) {
+    if (value === 'custom') {
+      const customRange = period && range.from < period.from ? { ...range, from: period.from } : range;
+      setCustom(customRange);
+      setApplied(customRange);
+    }
+    setPresetState(value);
+  }
   function exploreArtist(id) { setArtistFilter(id); setAlbumFilter(''); setTrackFilter(''); setLibraryTab('tracks'); libraryFocus.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); }
   function exploreAlbum(id) { setArtistFilter(''); setAlbumFilter(id); setTrackFilter(''); setLibraryTab('tracks'); libraryFocus.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); }
   function exploreTrack(id) { setArtistFilter(''); setAlbumFilter(''); setTrackFilter(id); setLibraryTab('recent'); libraryFocus.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); }
-  return <main id="content" className="listening-story"><div className="ls-top" id="listening-top"><div className="ls-title-row"><div><h1>{dashboardTitle}</h1></div><a href="https://github.com/husaker/spotify-logger-and-vizer" target="_blank" rel="noreferrer" className="ls-source-link">GitHub ↗</a></div></div>{error && !payload ? <div className="ls-load-error" role="alert"><h2>The log is unavailable.</h2><p>{error}</p><button onClick={() => setRetry(retry + 1)}>Try again</button></div> : !payload ? <div className="ls-loading" role="status"><span>Turning the record over…</span><div/><div/></div> : <><div className="ls-data-status"><span className="ls-status-dot"/><p>{period ? `Listening snapshot · Updated ${longDay(moscowDay(payload.generatedAt))}` : all[0]?.day ? `History through ${longDay(all[0].day)}` : 'Local history'}{(payload.stale || error) && ' · Cached snapshot'}</p></div><PeriodControls period={period} preset={preset} setPreset={setPreset} range={range} custom={custom} setCustom={setCustom} applyCustom={() => setApplied(custom)}/>{story.total > 0 && <BigPicture story={story} onArtist={exploreArtist} onAlbum={exploreAlbum} onTrack={exploreTrack}/>}{story.total > 0 ? <><RepeatStreak story={story}/><ListeningDynamics story={story}/></> : null}
+  return <main id="content" className="listening-story"><div className="ls-top" id="listening-top"><div className="ls-title-row"><div><h1>{dashboardTitle}</h1></div><a href="https://github.com/husaker/spotify-logger-and-vizer" target="_blank" rel="noreferrer" className="ls-source-link">GitHub ↗</a></div></div>{error && !payload ? <div className="ls-load-error" role="alert"><h2>The log is unavailable.</h2><p>{error}</p><button onClick={() => setRetry(retry + 1)}>Try again</button></div> : !payload ? <div className="ls-loading" role="status"><span>Turning the record over…</span><div/><div/></div> : <><div className="ls-data-status"><span className="ls-status-dot"/><p>{period ? `Listening snapshot · Updated ${longDay(moscowDay(payload.generatedAt))}` : all[0]?.day ? `History through ${longDay(all[0].day)}` : 'Local history'}{(payload.stale || error) && ' · Cached snapshot'}</p></div><PeriodControls period={period} seasons={seasons} preset={preset} setPreset={setPreset} range={range} custom={custom} setCustom={setCustom} applyCustom={() => setApplied(custom)}/>{story.total > 0 && <BigPicture story={story} onArtist={exploreArtist} onAlbum={exploreAlbum} onTrack={exploreTrack}/>}{story.total > 0 ? <><RepeatStreak story={story}/><ListeningDynamics story={story}/></> : null}
       {fullStory.total > 0 && <ArtistWaves story={fullStory} Artwork={Artwork}/>}
       <ReplayCurve replay={replay}/>
       {story.total > 0 && <Rhythm story={story} weekdays={weekdays}/>}
-      {story.total > 0 ? <><ReleaseCharts key={range.from + range.to} data={releaseCharts}/><Sound story={story} onAlbum={exploreAlbum}/><div ref={libraryFocus} className="ls-library-anchor"><Library story={story} trackFilter={trackFilter} setTrackFilter={setTrackFilter} artistFilter={artistFilter} setArtistFilter={setArtistFilter} albumFilter={albumFilter} setAlbumFilter={setAlbumFilter} tab={libraryTab} setTab={setLibraryTab}/></div></> : <div className="ls-zero-state"><h3>No plays in this period.</h3><button onClick={() => setPreset('all')}>All time <Arrow/></button></div>}<details className="ls-methods"><summary>About the data</summary><div><p><b>Scope.</b> {payload.localSnapshot?.importedAt && <>Snapshot imported {timeLabel(payload.localSnapshot.importedAt)} (UTC+3). {payload.lastSyncAt && <>Last collector sync: {timeLabel(payload.lastSyncAt)} (UTC+3). </>}</>}Counts describe the events present in this listening log. Missing events cannot be reconstructed, and an empty day does not prove no listening occurred. Dates and time-of-day patterns use UTC+3.</p><p><b>Music duration.</b> Minutes sum cached full-track durations for recorded plays. They are estimates of catalog duration, not measured listening time. {fmt(story.durationKnown)} of {fmt(story.total)} selected plays have a known duration.</p><p><b>First logged vs replay.</b> A track’s first event in all available history is a first logged play; later events are replays. This does not establish when I first heard the track outside this log.</p><p><b>Album covers.</b> The mosaic shows up to 48 albums. Square sizes are grouped by plays or estimated catalog duration, not an exact area scale. Select a cover to explore its tracks.</p><p><b>Artist tags.</b> Genres come from cached primary artist tags, not per-track genre classification. Shares use all selected plays as the denominator. {fmt(story.taggedPlays)} selected plays have a tag.</p><p><b>Artist eras.</b> The seven most played artists across the full log are stacked by weekly play count.</p><p><b>Weekdays.</b> Averages include days with no logged plays.</p><p><b>Replay curve.</b> The line is the median and the band is the middle 50% of eligible tracks. The full log is used, with at least eight plays within 120 days, a 28-day warm-up at the start of the log, and 120 days of follow-up.</p><p><b>Release years.</b> Years come from album metadata and can reflect reissues. Track lengths use unique tracks in the selected period, with a median shown for decades with at least eight tracks.</p><p><b>Consistency.</b> Identical timestamps count once; the first source row is kept. Repeated tracks at different timestamps remain separate plays. Partial time buckets are retained and marked when selected.</p></div></details></>}</main>;
+      {story.total > 0 ? <><ReleaseCharts key={range.from + range.to} data={releaseCharts}/><Sound story={story} onAlbum={exploreAlbum}/><div ref={libraryFocus} className="ls-library-anchor"><Library story={story} trackFilter={trackFilter} setTrackFilter={setTrackFilter} artistFilter={artistFilter} setArtistFilter={setArtistFilter} albumFilter={albumFilter} setAlbumFilter={setAlbumFilter} tab={libraryTab} setTab={setLibraryTab}/></div></> : <div className="ls-zero-state"><h3>No plays in this period.</h3><button onClick={() => setPreset('all')}>All time <Arrow/></button></div>}<details className="ls-methods"><summary>About the data</summary><div><p><b>Scope.</b> {payload.localSnapshot?.importedAt && <>Snapshot imported {timeLabel(payload.localSnapshot.importedAt)} (UTC+3). {payload.lastSyncAt && <>Last collector sync: {timeLabel(payload.lastSyncAt)} (UTC+3). </>}</>}Counts describe the events present in this listening log. Missing events cannot be reconstructed, and an empty day does not prove no listening occurred. Dates and time-of-day patterns use UTC+3.</p><p><b>Music duration.</b> Minutes sum cached full-track durations for recorded plays. They are estimates of catalog duration, not measured listening time. {fmt(story.durationKnown)} of {fmt(story.total)} selected plays have a known duration.</p><p><b>First logged vs replay.</b> A track’s first event in all available history is a first logged play; later events are replays. This does not establish when I first heard the track outside this log.</p><p><b>Album covers.</b> The mosaic shows up to 48 albums. Square sizes are grouped by plays or estimated catalog duration, not an exact area scale. Select a cover to explore its tracks.</p><p><b>Artist tags.</b> Genres come from cached primary artist tags, not per-track genre classification. Shares use all selected plays as the denominator. {fmt(story.taggedPlays)} selected plays have a tag.</p><p><b>Artist eras.</b> The top seven artists and top ten tracks are ranked by estimated listening minutes across the full log. The waves show estimated minutes per week.</p><p><b>Weekdays.</b> Averages include days with no logged plays.</p><p><b>Replay curve.</b> The line is the median and the band is the middle 50% of eligible tracks. The full log is used, with at least eight plays within 120 days, a 28-day warm-up at the start of the log, and 120 days of follow-up.</p><p><b>Release years.</b> Years come from album metadata and can reflect reissues. Track lengths use unique tracks in the selected period, with a median shown for decades with at least eight tracks.</p><p><b>Consistency.</b> Identical timestamps count once; the first source row is kept. Repeated tracks at different timestamps remain separate plays. Partial time buckets are retained and marked when selected.</p></div></details></>}</main>;
 }

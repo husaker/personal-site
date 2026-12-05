@@ -32,7 +32,7 @@ function groups(plays, keyFor, itemFor) {
     if (!item.latest || Date.parse(play.playedAt) > Date.parse(item.latest)) item.latest = play.playedAt;
     map.set(key, item);
   }
-  return [...map.values()].sort((a, b) => b.plays - a.plays || b.minutes - a.minutes || a.name.localeCompare(b.name));
+  return [...map.values()].sort((a, b) => b.minutes - a.minutes || b.plays - a.plays || a.name.localeCompare(b.name));
 }
 export function uniquePlaysByTimestamp(input) {
   const seen = new Set();
@@ -44,16 +44,26 @@ export function uniquePlaysByTimestamp(input) {
     return true;
   });
 }
-function longestRepeatStreak(selected, all) {
+function longestRepeatStreak(selected, all, byMinutes = false) {
   let current = [], best = [], tieCount = 0;
+  let currentMinutes = 0, bestMinutes = 0;
   function consider() {
     if (current.length < 2) return;
-    if (current.length > best.length) { best = current; tieCount = 1; }
-    else if (current.length === best.length) tieCount++;
+    const score = byMinutes ? currentMinutes : current.length;
+    const bestScore = byMinutes ? bestMinutes : best.length;
+    // Compare estimated durations at millisecond precision.
+    const difference = byMinutes ? Math.round((score - bestScore) * 60_000) : score - bestScore;
+    if (difference > 0) { best = current; bestMinutes = currentMinutes; tieCount = 1; }
+    else if (difference === 0 && best.length) tieCount++;
   }
   for (const play of selected) {
-    if (current.length && current[0].trackId !== play.trackId) { consider(); current = []; }
+    if (current.length && current[0].trackId !== play.trackId) {
+      consider();
+      current = [];
+      currentMinutes = 0;
+    }
     current.push(play);
+    currentMinutes += play.minutes;
   }
   consider();
   if (!best.length) return null;
@@ -67,7 +77,7 @@ function longestRepeatStreak(selected, all) {
   }
   return {
     trackId: first.trackId, name: first.trackName || 'Unknown track', artistName: first.artistName,
-    coverUrl: best.find(play => play.coverUrl)?.coverUrl || '', plays: best.length,
+    coverUrl: best.find(play => play.coverUrl)?.coverUrl || '', plays: best.length, minutes: bestMinutes,
     firstPlayedAt: first.playedAt, lastPlayedAt: last.playedAt, firstDay: first.day, lastDay: last.day,
     distinctTimestamps: timestampGroups.size, timestamps: [...timestampGroups.values()], tieCount,
     clippedStart: all[start - 1]?.trackId === first.trackId,
@@ -149,31 +159,38 @@ export function buildListeningStory(input, range, grain = 'week') {
   const bucketMap = new Map();
   for (let day = bucketStart(range.from, grain); day <= range.to; day = nextBucket(day, grain)) {
     const end = bucketEnd(day, grain);
-    bucketMap.set(day, { key: day, from: day < range.from ? range.from : day, to: end > range.to ? range.to : end, partial: day < range.from || end > range.to, plays: 0, firstPlays: 0, replayPlays: 0, albumPlays: 0, artists: Object.create(null), tracks: Object.create(null), minutes: 0 });
+    bucketMap.set(day, { key: day, from: day < range.from ? range.from : day, to: end > range.to ? range.to : end, partial: day < range.from || end > range.to, plays: 0, firstPlays: 0, replayPlays: 0, albumPlays: 0, artistMinutes: Object.create(null), trackMinutes: Object.create(null), minutes: 0, firstMinutes: 0, albumMinutes: 0 });
   }
   for (const play of selected) {
     const item = bucketMap.get(bucketStart(play.day, grain));
     item.plays += 1;
-    if (albumRuns.has(play.recordKey)) item.albumPlays++;
+    if (albumRuns.has(play.recordKey)) {
+      item.albumPlays++;
+      item.albumMinutes += play.minutes;
+    }
     item.minutes += play.minutes;
     const id = play.artistId || play.artistName;
     const group = leaderIds.has(id) ? id : '__other__';
-    item.artists[group] = (item.artists[group] || 0) + 1;
+    item.artistMinutes[group] = (item.artistMinutes[group] || 0) + play.minutes;
     if (tracksByWeek.has(play.trackId)) {
-      item.tracks[play.trackId] = (item.tracks[play.trackId] || 0) + 1;
+      item.trackMinutes[play.trackId] = (item.trackMinutes[play.trackId] || 0) + play.minutes;
     }
-    if (firstSeen.get(play.trackId) === play.recordKey) item.firstPlays += 1;
+    if (firstSeen.get(play.trackId) === play.recordKey) {
+      item.firstPlays += 1;
+      item.firstMinutes += play.minutes;
+    }
     else item.replayPlays += 1;
   }
   const buckets = [...bucketMap.values()];
   const albumPlays = buckets.reduce((sum, bucket) => sum + bucket.albumPlays, 0);
+  const albumMinutes = buckets.reduce((sum, bucket) => sum + bucket.albumMinutes, 0);
   const minutes = selected.reduce((sum, play) => sum + play.minutes, 0);
   const top = artists[0] || null;
   return {
     range, grain, selected, artists, tracks, albums, genres, buckets, calendar, fingerprint, weekdays,
     eraArtists, eraTracks,
     total: selected.length, minutes, hours: minutes / 60, activeDays: dates.size, dayCount,
-    albumPlays, firstPlays, replayPlays, replayShare: selected.length ? replayPlays / selected.length : 0,
+    albumPlays, albumMinutes, firstPlays, replayPlays, replayShare: selected.length ? replayPlays / selected.length : 0,
     top, topShare: top ? top.plays / selected.length : 0,
     topFiveShare: selected.length ? artists.slice(0, 5).reduce((sum, a) => sum + a.plays, 0) / selected.length : 0,
     taggedPlays: genres.reduce((sum, genre) => sum + genre.plays, 0),
@@ -181,6 +198,7 @@ export function buildListeningStory(input, range, grain = 'week') {
     peakPart: peakPart?.plays ? peakPart : null, peakWeekday: peakWeekday?.plays ? peakWeekday : null,
     firstDay: all[0]?.day || null, lastDay: all.at(-1)?.day || null,
     longestStreak: longestRepeatStreak(selected, all),
+    longestStreakByMinutes: longestRepeatStreak(selected, all, true),
     busiestBucket: buckets.reduce((best, item) => !best || item.plays > best.plays ? item : best, null),
   };
 }

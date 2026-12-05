@@ -16,6 +16,7 @@
 .ls-presets button.active, .ls-mix-switch button.active, .ls-chart-switch button.active, .ls-library-tabs button.active { background: var(--ink); color: var(--paper); }
 .ls-presets button:not(.active):hover, .ls-mix-switch button:not(.active):hover, .ls-chart-switch button:not(.active):hover, .ls-library-tabs button:not(.active):hover { background: var(--orange); }
 .ls-period-label { font: 11px var(--font-mono); color: var(--muted); }
+.ls-wrapped-period { flex-basis: 100%; display: flex; align-items: baseline; gap: 12px; }
 .ls-custom-range { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 15px; padding-top: 8px; }
 .ls-custom-range label { display: grid; gap: 7px; font: 11px var(--font-mono); }
 .ls-custom-range input { padding: 10px; min-height: 40px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font-size: 14px; }
@@ -46,6 +47,8 @@
 .ls-repeat-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
 .ls-repeat-heading h2 { font: 700 clamp(32px, 3.5vw, 46px)/1 var(--font-display); letter-spacing: -.045em; }
 .ls-repeat-heading>svg { color: var(--orange); }
+.ls-repeat-record + .ls-repeat-record { border-top: 1px solid var(--muted); padding-top: 22px; }
+.ls-repeat-label { color: var(--line); font: 11px var(--font-mono); margin-bottom: 12px; }
 .ls-repeat-body { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 24px; align-items: center; }
 .ls-repeat-body>.ls-artwork { width: 104px; height: 104px; }
 .ls-repeat-track h3 { font-size: clamp(20px, 2.2vw, 30px); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
@@ -110,6 +113,7 @@
 .ls-weekly-bar { display: flex; flex-direction: column; width: 100%; }
 .ls-weekly-bar > i { flex-basis: 0; }
 .ls-first-play { background: var(--acid); }
+.ls-album-run { background: var(--orange); }
 .ls-replay { background: var(--ink); }
 .ls-weekly-legend { margin-bottom: 10px; }
 .ls-bucket-label { position: absolute; top: calc(100% + 12px); left: 0; font: 10px var(--font-mono); color: var(--muted); white-space: nowrap; }
@@ -241,7 +245,7 @@
   .ls-repeat-count>strong { font-size: 68px; }
   .ls-repeat-count>span { max-width: 130px; font-size: 10px; text-align: left; }
   .ls-section-head { flex-wrap: wrap; align-items: center; gap: 18px; }
-  .ls-section-head h2 { font-size: 36px; }
+  .ls-section-head :is(h2, h3) { font-size: 36px; }
   .ls-section-head>.ls-chart-switch { margin-left: 0; }
   .ls-dynamics-unit { margin-left: 0; }
   .ls-cover-grid { grid-template-columns: repeat(8,minmax(0,1fr)); grid-auto-rows: calc((100cqw - 28px) / 8); }
@@ -315,9 +319,6 @@
   .ls-track-wave-axis span:not(.first):not(.last) { display: none; }
 }
 
-.ls-album-share { margin-top: 20px; padding-top: 21px; border-top: 1px solid var(--line); }
-.ls-album-share .ls-subheading { margin-bottom: 12px; }
-.ls-album-share .ls-subheading b { color: var(--ink); }
-.ls-album-share-chart { height: 153px; }
-.ls-album-share-chart .ls-y-axis, .ls-album-share-chart .ls-chart-bars, .ls-album-share-chart .ls-bucket { height: 115px; }
-.ls-album-run { background: var(--orange); }
+.ls-album-listening { margin-top: 20px; padding-top: 21px; border-top: 1px solid var(--line); }
+.ls-album-listening .ls-chart-note { margin: 8px 0 0; }
+.ls-album-listening .ls-chart-note b { color: var(--ink); }

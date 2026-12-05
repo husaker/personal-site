@@ -58,7 +58,7 @@ test('weekly buckets include empty intervals and expose clipped boundary dates',
   assert.deepEqual([story.buckets[0].from, story.buckets[0].to, story.buckets[0].partial], ['2026-08-01', '2026-08-02', true]);
   assert.deepEqual([story.buckets.at(-1).from, story.buckets.at(-1).to, story.buckets.at(-1).partial], ['2026-08-31', '2026-08-31', true]);
   assert.equal(story.buckets.reduce((sum, b) => sum + b.firstPlays + b.replayPlays, 0), story.total);
-  assert.equal(story.buckets.reduce((sum, b) => sum + Object.values(b.artists).reduce((a, x) => a + x, 0), 0), story.total);
+  assert.equal(story.buckets.reduce((sum, b) => sum + Object.values(b.artistMinutes).reduce((a, x) => a + x, 0), 0), story.minutes);
 });
 
 test('monthly buckets cross year boundaries and preserve every selected event', () => {
@@ -162,7 +162,7 @@ test('single plays and empty windows do not invent a repeat streak', () => {
   assert.equal(buildListeningStory(values, { from: '2026-08-03', to: '2026-08-03' }).longestStreak, null);
 });
 
-test('weekly artist eras retain seven ranked series, empty weeks and non-leader plays', () => {
+test('weekly eras sum artist and track minutes and retain empty weeks', () => {
   const history = 'abcdefgh'.split('').flatMap((id, index) =>
     Array.from({ length: 8 - index }, (_, i) => ({
       ...play(`2026-01-06T${String(index).padStart(2, '0')}:${String(i).padStart(2, '0')}:00Z`, id),
@@ -172,25 +172,41 @@ test('weekly artist eras retain seven ranked series, empty weeks and non-leader 
   const story = buildListeningStory(history, { from: '2026-01-06', to: '2026-01-18' });
   assert.deepEqual(story.eraArtists.map(artist => artist.id), [...'abcdefg']);
   assert.deepEqual(story.buckets.map(week => week.plays), [36, 0]);
-  assert.equal(story.buckets[0].artists.g, 2);
-  assert.equal(story.buckets[0].artists.__other__, 1);
+  assert.equal(story.buckets[0].artistMinutes.g, 6);
+  assert.equal(story.buckets[0].artistMinutes.__other__, 3);
+  assert.equal(story.buckets[0].trackMinutes.a, 24);
+  assert.deepEqual(Object.keys(story.buckets[1].trackMinutes), []);
   assert.equal(story.buckets[0].partial, true);
 });
 
-test('activity sums daily minutes and shows the most played track with its own cover', () => {
+test('daily and period leaders rank by minutes even when another track has more plays', () => {
   const sample = [
     { ...play('2026-08-02T10:00:00Z', 'a'), coverUrl: 'track-cover' },
     { ...play('2026-08-02T10:03:00Z', 'a'), coverUrl: 'track-cover' },
     ...['b', 'c', 'd'].map((id, i) => ({
-      ...play(`2026-08-02T11:0${i}:00Z`, id, 4),
+      ...play(`2026-08-02T11:0${i}:00Z`, id, id === 'b' ? 8 : 4),
       albumId: 'shared', albumName: 'Shared album', coverUrl: 'cover', artistId: 'two', artistName: 'Two',
     })),
   ];
-  const { calendar } = buildListeningStory(sample, { from: '2026-08-02', to: '2026-08-03' });
-  assert.deepEqual(calendar[0], {
-    day: '2026-08-02', plays: 5, minutes: 18, topTrack: { name: 'A', coverUrl: 'track-cover' },
+  const story = buildListeningStory(sample, { from: '2026-08-02', to: '2026-08-03' });
+  assert.deepEqual(story.calendar[0], {
+    day: '2026-08-02', plays: 5, minutes: 22, topTrack: { name: 'B', coverUrl: 'cover' },
   });
-  assert.equal(calendar[1].plays, 0);
+  assert.equal(story.calendar[1].plays, 0);
+  assert.equal(story.eraTracks[0].id, 'b');
+  assert.equal(story.albums[0].id, 'shared');
+});
+
+test('repeat records can have different winners by play count and minutes', () => {
+  const short = ['12:00', '12:03', '12:06'].map(time => play(`2026-08-02T${time}:00Z`, 'a', 2));
+  const long = ['12:09', '12:16'].map(time => play(`2026-08-02T${time}:00Z`, 'b', 7));
+  const range = { from: '2026-08-02', to: '2026-08-02' };
+  const story = buildListeningStory([...short, ...long], range);
+  assert.equal(story.longestStreak.trackId, 'a');
+  assert.equal(story.longestStreak.plays, 3);
+  assert.equal(story.longestStreakByMinutes.trackId, 'b');
+  assert.equal(story.longestStreakByMinutes.minutes, 14);
+  assert.equal(buildListeningStory(short.map(event => ({ ...event, minutes: 0 })), range).longestStreakByMinutes, null);
 });
 
 test('album runs need different tracks, break on missing albums or gaps, and can cross weeks', () => {
@@ -209,6 +225,8 @@ test('album runs need different tracks, break on missing albums or gaps, and can
   assert.equal(overall.total, 7);
   assert.deepEqual(overall.buckets.map(bucket => bucket.albumPlays), [1, 2]);
   assert.equal(overall.albumPlays, 3);
+  assert.equal(overall.albumMinutes, 9);
+  assert.deepEqual(overall.buckets.map(({ minutes, firstMinutes, albumMinutes }) => [minutes, firstMinutes, albumMinutes]), [[3, 3, 3], [18, 3, 6]]);
   const clipped = buildListeningStory(sample, { from: '2026-08-02', to: '2026-08-02' });
   assert.equal(clipped.albumPlays, 1);
 });
