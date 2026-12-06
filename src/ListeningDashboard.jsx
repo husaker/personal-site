@@ -68,7 +68,11 @@ function BigPicture({ story, onArtist, onAlbum, onTrack }) {
   return <section className="ls-overview" id="listening-overview">
     <div className="ls-overview-copy"><h2><em>Leading</em> the mix.</h2><div className="ls-mix-switch" role="group" aria-label="Leading the mix view">{[['artists', 'Artists'], ['tracks', 'Tracks'], ['albums', 'Albums']].map(([value, label]) => <button key={value} className={view === value ? 'active' : ''} aria-pressed={view === value} onClick={() => setView(value)}>{label}</button>)}</div></div>
     {leaders.length > 0 && <><ol className="ls-leaders" aria-label={`Top ${leaders.length} ${view}`}>{leaders.map((item, index) => {
-      const album = view === 'artists' ? story.albums.find(album => album.artistId === item.id && album.coverUrl) || story.albums.find(album => album.artistId === item.id) : null;
+      const fallbackAlbum = view === 'artists' && !item.coverUrl
+        ? story.albums.find(album => album.artistId === item.id && album.coverUrl)
+        : null;
+      const artworkAlt = fallbackAlbum ? `${fallbackAlbum.name} album cover`
+        : view === 'artists' ? `${item.name} artist photo` : `${item.name} artwork`;
       const open = view === 'artists' ? onArtist : view === 'albums' ? onAlbum : onTrack;
       const plays = `${fmt(item.plays)} ${item.plays === 1 ? 'play' : 'plays'}`;
       const minutes = item.minutes > 0 ? fmt(item.minutes) : null;
@@ -78,7 +82,7 @@ function BigPicture({ story, onArtist, onAlbum, onTrack }) {
         <button className="ls-leader" onClick={() => open(item.id)}
           aria-label={`Explore ${item.name} ${view === 'tracks' ? 'plays' : 'tracks'}, ${plays}${minutes ? `, ${minutes} estimated minutes` : ''}${uniqueTracks ? `, ${uniqueTracks}` : ''}`}>
           <span className="ls-leader-sleeve">
-            <Artwork src={album?.coverUrl || item.coverUrl} name={item.name} alt={album?.coverUrl ? `${album.name} album cover` : `${item.name} artwork`} index={index} eager/>
+            <Artwork src={item.coverUrl || fallbackAlbum?.coverUrl} name={item.name} alt={artworkAlt} index={index} eager/>
             <span className="ls-leader-open"><Arrow down/></span>
           </span>
           <strong title={item.name}>{item.name}</strong>
