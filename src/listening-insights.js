@@ -21,10 +21,13 @@ function quantile(sorted, fraction) {
 
 const replayWindow = 120;
 
-export function replayCurve(plays) {
+export function replayCurve(plays, range) {
   if (!plays.length) return null;
-  // Enriched plays arrive newest first. Group calendar dates from the full log.
+  // Use the full log to find true first logged plays, even in a filtered view.
   const firstDay = plays.at(-1).day, lastDay = plays[0].day;
+  const from = range?.from ?? firstDay;
+  const to = range?.to < lastDay ? range.to : lastDay;
+  if (daysBetween(from, to) <= replayWindow) return null;
   const tracks = new Map();
   for (const play of uniquePlaysByTimestamp(plays)) {
     if (!tracks.has(play.trackId)) tracks.set(play.trackId, []);
@@ -33,7 +36,7 @@ export function replayCurve(plays) {
   const curves = [];
   for (const days of tracks.values()) {
     const first = days.at(-1);
-    if (daysBetween(firstDay, first) - 1 < 28 || daysBetween(first, lastDay) - 1 < replayWindow) continue;
+    if (first < from || daysBetween(firstDay, first) - 1 < 28 || daysBetween(first, to) - 1 < replayWindow) continue;
     const counts = Array(replayWindow + 1).fill(0);
     for (const day of days) {
       const offset = daysBetween(first, day) - 1;

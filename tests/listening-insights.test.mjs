@@ -25,6 +25,12 @@ test('replay cohort excludes duplicate events and tracks without full follow-up'
   assert.equal(curve.points[1].median, .5);
   assert.equal(curve.points[2].median, 1);
   assert.equal(curve.points.at(-1).day, 120);
+  const history = [bounds[0], ...times, bounds[1]];
+  assert.deepEqual(replayCurve(history, { from: '2026-02-01', to: '2026-06-01' }), curve);
+  assert.equal(replayCurve(history, { from: '2026-01-01', to: '2026-05-31' }), null);
+  assert.equal(replayCurve(history, { from: '2026-02-02', to: '2026-07-01' }), null);
+  const previousPlay = { trackId: 'eligible', day: '2026-01-29', playedAt: '2026-01-29T00:00:00Z' };
+  assert.equal(replayCurve([bounds[0], ...times, previousPlay, bounds[1]], { from: '2026-02-01', to: '2026-07-01' }), null);
 });
 
 test('release bars count plays but duration medians count each track once', () => {

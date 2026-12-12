@@ -29,6 +29,9 @@ function Plot({ label, max, format = value => fmt.format(value), marks, targets 
   const id = useId();
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState(null);
+  const firstMark = marks[0]?.text;
+  const lastMark = marks.at(-1)?.text;
+  useLayoutEffect(() => { setActive(null); }, [firstMark, lastMark, marks.length]);
   useLayoutEffect(() => {
     const element = ref.current;
     const observer = new ResizeObserver(([entry]) => setWidth(Math.max(1, entry.contentRect.width)));
@@ -103,9 +106,9 @@ export function ArtistWaves({ story, Artwork }) {
       total: rows.reduce((sum, row) => sum + row.minutes, 0) };
   });
   return <section className="ls-chapter" id="listening-eras">
-    <div className="ls-section-head"><h2>Artist eras</h2><span className="ls-dynamics-unit">Top 7 artists · All time · Est. minutes / week</span></div>
+    <div className="ls-section-head"><h2>Artist eras</h2><span className="ls-dynamics-unit">Top {artists.length} · Est. minutes / week</span></div>
     <ul className="ls-wave-legend" aria-label="Top artists">{artists.map((artist, rank) => <li key={artist.id}><i style={{ background: colors[rank] }}/>{artist.name}</li>)}</ul>
-    <Plot label="Estimated weekly minutes for the seven leading artists" max={ceiling(Math.max(...weeks.map(week => week.total)))} marks={weeks} targets={weeks}>
+    <Plot label="Estimated weekly minutes for the leading artists" max={ceiling(Math.max(...weeks.map(week => week.total)))} marks={weeks} targets={weeks}>
       {({ x, y }) => artists.map((artist, rank) => {
         const lower = weeks.map(week => week.rows.slice(0, rank).reduce((sum, row) => sum + row.minutes, 0));
         if (weeks.length === 1) return <rect key={artist.id} x={x(.42)} width={x(.58) - x(.42)}
@@ -120,6 +123,7 @@ export function ArtistWaves({ story, Artwork }) {
 
 function TrackWaves({ story, Artwork }) {
   const [hover, setHover] = useState(null);
+  useLayoutEffect(() => { setHover(null); }, [story.range.from, story.range.to]);
   const tooltipId = useId();
   const tracks = story.eraTracks;
   const weeks = story.buckets;
@@ -130,8 +134,8 @@ function TrackWaves({ story, Artwork }) {
   const ticks = ticksFor(weeks, 5);
 
   return <div className="ls-track-waves">
-    <div className="ls-subheading"><h3>Track eras</h3><span>Top 10 tracks · All time · Est. minutes / week</span></div>
-    <ol className="ls-track-waves-list" aria-label="Tracks with the most listening minutes across the full log">
+    <div className="ls-subheading"><h3>Track eras</h3><span>Top {tracks.length} · Est. minutes / week</span></div>
+    <ol className="ls-track-waves-list" aria-label="Tracks with the most listening minutes in the selected period">
       {tracks.map((track, rank) => {
         const values = weeks.map(week => week.trackMinutes[track.id] || 0);
         const points = [[0, baseline], ...values.map((value, i) =>
@@ -210,13 +214,16 @@ export function WeekdayMinutes({ days }) {
 }
 
 export function ReplayCurve({ replay }) {
-  if (!replay) return null;
+  if (!replay) return <section className="ls-chapter" id="listening-replays">
+    <div className="ls-section-head"><h2>Track replay curve</h2></div>
+    <p className="ls-chart-note">Choose a wider period to find tracks with eight or more plays and a full 120 days of follow-up within the selected dates.</p>
+  </section>;
   const { points, halfDay } = replay;
   const targets = points.map(point => ({ at: point.day / 120, title: `Day ${point.day}`,
     detail: `${percent(point.median)} median · ${percent(point.low)}–${percent(point.high)} middle 50%`,
     label: `Day ${point.day}: ${percent(point.median)} median` }));
   return <section className="ls-chapter" id="listening-replays">
-    <div className="ls-section-head"><h2>Track replay curve</h2><span className="ls-dynamics-unit">All time</span></div>
+    <div className="ls-section-head"><h2>Track replay curve</h2></div>
     <p className="ls-chart-note">A typical track reached half of its 120-day plays by day {halfDay}. Day 0 is its first logged play.
       The shaded band shows the middle half of the {fmt.format(replay.trackCount)} tracks that got at least eight plays in those 120 days.</p>
     <Plot label="Cumulative share of plays by days since first logged play" max={1} format={percent}
